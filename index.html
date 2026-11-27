@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ночная рыбалка</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#12102b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--night:#12102b;--pink:#ff8fb1;--moon:#f3e9ff;--star:#ffd86b;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--night);color:var(--moon)}
+body{font-family:'Press Start 2P',ui-monospace,Menlo,monospace;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:12px;-webkit-user-select:none;user-select:none}
+.stage{position:relative;overflow:hidden;width:min(100%,420px);aspect-ratio:120/200;max-height:calc(100vh - 24px);border:4px solid var(--pink)}
+canvas.main{width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:manipulation}
+.px{image-rendering:pixelated}
+#txt{position:absolute;top:14px;left:12px;right:12px;text-align:center;font-size:9px;line-height:2;pointer-events:none;text-shadow:2px 2px 0 #12102b}
+button{font:inherit;font-size:9px;color:#12102b;background:var(--star);border:0;padding:10px 12px;cursor:pointer;box-shadow:0 -4px 0 0 var(--pink),0 4px 0 0 var(--pink),-4px 0 0 0 var(--pink),4px 0 0 0 var(--pink)}
+button:focus-visible{outline:3px solid var(--moon);outline-offset:6px}
+#bs{position:absolute;right:12px;bottom:12px;display:grid;grid-template-columns:auto auto;gap:8px;justify-items:end;z-index:2}
+#bp{grid-column:1/3}
+button.sm{font-size:7px;padding:7px 8px}
+#wr{position:absolute;top:46px;left:0;right:0;display:flex;justify-content:center;gap:8px;z-index:2}
+.ic{width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;background:#241f55;box-shadow:0 -3px 0 0 #3a3380,0 3px 0 0 #3a3380,-3px 0 0 0 #3a3380,3px 0 0 0 #3a3380}
+.ic.on{box-shadow:0 -3px 0 0 var(--pink),0 3px 0 0 var(--pink),-3px 0 0 0 var(--pink),3px 0 0 0 var(--pink)}
+.ic canvas{width:28px;height:28px;image-rendering:pixelated}
+.ov{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:18px;text-align:center;background:rgba(18,16,43,.93)}
+.ov[hidden]{display:none}
+h1{font-size:13px;line-height:1.7;margin:0;color:var(--star)}
+p{font-size:8px;line-height:2.1;margin:0}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px 3px;width:100%}
+.cell{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:6px;line-height:1.6;min-height:56px;justify-content:flex-end}
+.cell .q{font-size:16px;color:#4b4690;height:34px;display:flex;align-items:center}
+
+.ov.menu{justify-content:flex-start;overflow-y:auto;padding:16px 12px;gap:12px}
+.sec{width:100%;display:flex;flex-direction:column;gap:8px;align-items:center}
+.sec>p{color:var(--star);font-size:7px}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button.sm.sel{background:var(--pink)}
+button.mb,a.mb{width:100%;text-align:left;display:flex;flex-direction:column;gap:6px;font:inherit;background:#241f55;color:var(--moon);padding:12px;border:0;cursor:pointer;text-decoration:none;box-shadow:0 -3px 0 0 #3a3380,0 3px 0 0 #3a3380,-3px 0 0 0 #3a3380,3px 0 0 0 #3a3380}
+.mb b{font-size:8px;color:var(--star);font-weight:400}
+.mb i{font-style:normal;font-size:6px;color:#8d86c9;line-height:1.7}
+.mi{width:100%;background:#241f55;padding:12px;display:flex;flex-direction:column;gap:10px;text-align:left;box-shadow:0 -3px 0 0 #3a3380,0 3px 0 0 #3a3380,-3px 0 0 0 #3a3380,3px 0 0 0 #3a3380}
+.mi h2{margin:0;font-size:8px;color:var(--star);font-weight:400}
+.mi p{font-size:6px;color:#cfd8ff;line-height:1.8}
+.mi .row{justify-content:flex-start}
+a.lk{font-size:8px;color:#cfd8ff;line-height:2}
+#aqc{width:100%;image-rendering:pixelated;aspect-ratio:120/90;border:3px solid #3a3380}
+.qi{width:100%;text-align:left;font-size:7px;line-height:1.9}
+.qi b{color:var(--star);font-weight:400}
+.qi i{font-style:normal;color:#8d86c9}
+.mr{position:absolute;font-size:8px;color:#12102b;background:#fff;padding:5px 7px;pointer-events:none;animation:mu 1.8s steps(10) forwards;z-index:2}
+@keyframes mu{0%{opacity:0;transform:translateY(4px)}15%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+#toast{position:absolute;left:12px;right:12px;bottom:14px;text-align:center;font-size:8px;line-height:1.8;color:#12102b;background:var(--star);padding:8px;z-index:9;display:none}
+
+#col{overflow-y:auto;justify-content:flex-start;padding-top:16px}
+.mi label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:7px;color:#cfd8ff}
+.mi input[type=range]{flex:1;max-width:170px;accent-color:#ff8fb1}
+button.sw{width:28px;height:28px;padding:0;box-shadow:none;border:3px solid #12102b}
+button.sw.on{border-color:#ff8fb1}
+#sx{position:absolute;top:20%;left:8%;right:8%;text-align:center;font-size:9px;line-height:2.2;color:#ffe9a8;text-shadow:2px 2px 0 #12102b;transition:opacity 1.4s;z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px}
+#sx[hidden]{display:none}
+textarea{width:100%;background:#241f55;color:var(--moon);border:3px solid var(--pink);font:inherit;font-size:9px;line-height:1.8;padding:8px;resize:none}
+#phimg{max-width:100%;max-height:55vh;image-rendering:pixelated}
+.view #wr,.view #bs,.view #txt{display:none}
+#vb{position:absolute;top:8px;right:10px;z-index:3;display:none;opacity:.3;padding:6px 8px;font-size:8px}
+.view #vb{display:block}
+</style>
+</head>
+<body>
+<main class="stage">
+  <canvas class="main" id="c" aria-label="Ночной пруд: коснись воды, чтобы забросить удочку"></canvas>
+  <div id="txt"></div>
+  <div id="wr"></div>
+  <div id="bs"><button class="sm" id="bc">Улов</button><button class="sm" id="gear">Меню</button><button class="sm" id="bp">Второй кот</button></div>
+  <div id="toast"></div>
+  <section class="ov" id="card" hidden>
+    <p id="nw"></p>
+    <canvas id="big" class="px"></canvas>
+    <h1 id="nm"></h1>
+    <p id="ft"></p>
+    <div class="row"><button class="sm" id="aqb">В аквариум</button><button id="nx">Дальше</button></div>
+  </section>
+  <section class="ov" id="col" hidden>
+    <h1>Мой улов</h1>
+    <div class="grid" id="gr"></div>
+    <button id="cl">Назад к пруду</button>
+  </section>
+  <section class="ov menu" id="menu" hidden>
+    <h1>Меню</h1>
+    <div class="mi"><h2>Наживка</h2><div class="row" id="mb"></div><p id="bd"></p></div>
+    <div class="mi"><h2>Одежда котов</h2><div class="row" id="wc"></div><div class="row" id="wh"></div><div class="row" id="wsc"></div></div>
+    <div class="mi"><h2>Звук</h2>
+      <label>Музыка<input type="range" id="v_music" min="0" max="100"></label>
+      <label>Дождь<input type="range" id="v_rain" min="0" max="100"></label>
+      <label>Природа<input type="range" id="v_nature" min="0" max="100"></label>
+      <label>Эффекты<input type="range" id="v_sfx" min="0" max="100"></label>
+    </div>
+    <div class="mi"><h2>Вид</h2><div class="row"><button class="sm" id="mv">Только смотреть</button></div></div>
+    <div class="mi"><h2>Украшения</h2><div class="row" id="md"></div></div>
+    <button class="mb" id="mo2"><b>Аквариум</b><i>Пойманные рыбки живут здесь</i></button>
+    <button class="mb" id="mo3"><b>Задания дня</b><i>За них открываются рыбки, украшения и одежда</i></button>
+    <button class="mb" id="mo6"><b>Праздник</b><i>Выбрать праздничную ночь</i></button>
+    <button class="mb" id="mo5"><b>Дневник рыбака</b><i>Что и когда поймано</i></button>
+    <button class="mb" id="mo4"><b>Фото</b><i>Кадр с котами и прудом, как с полароида</i></button>
+    <a class="mb" id="duel" href="#" target="_blank" rel="noopener"><b>Рыбалка на двоих</b><i>Дуэль с перевёрнутым экраном</i></a>
+    <button class="sm" id="mx">Закрыть</button>
+  </section>
+  <section class="ov" id="aq" hidden>
+    <h1>Аквариум</h1>
+    <canvas id="aqc" width="120" height="90"></canvas>
+    <p id="aqn"></p>
+    <div class="row"><button class="sm" id="aqd" disabled>Убрать</button><button class="sm" id="aqx">Выпустить всех</button><button class="sm" id="aqk">Назад</button></div>
+  </section>
+  <section class="ov" id="qs" hidden>
+    <h1>Задания дня</h1>
+    <div id="ql" style="width:100%;display:flex;flex-direction:column;gap:10px"></div>
+    <button class="sm" id="qk">Назад</button>
+  </section>
+  <div id="sx" hidden><span id="sxt"></span></div>
+  <section class="ov" id="dl" hidden>
+    <h1>Дневник рыбака</h1>
+    <p id="dlf"></p>
+    <div id="dll"></div>
+    <div class="row"><button class="sm" id="dlk">Назад</button></div>
+  </section>
+  <section class="ov" id="ph" hidden>
+    <h1>Фото</h1>
+    <img id="phimg" alt="Кадр из игры">
+    <p>Нажми на фото и подержи, чтобы сохранить</p>
+    <div class="row"><button class="sm" id="phf">Рамка</button><button class="sm" id="phs">Поделиться</button><button class="sm" id="phk">Назад</button></div>
+  </section>
+  <button class="sm" id="vb" aria-label="Показать кнопки">+</button>
+</main>
+<script>
+const W = 120, H = 200, WY = 120, GY = 168, TIP = [60, 112], CX = 30, CY = GY - 15, PAW = [CX + 16, CY + 10];
+const c = document.getElementById('c'), x = c.getContext('2d'), $ = id => document.getElementById(id);
+c.width = W; c.height = H;
+const SH = ["....dd.....", "..bbbbbb.t.", ".bbbbbbbbtt", "bebbbbbbbtt", ".bbbbbbbbtt", "..bppbbb.t."];
+const BOOT = ["..kkk....", "..kkk....", "..kkk....", "..kkk....", ".kkkkkkk.", "kkkkkkkkk", "ddddddddd"];
+const STAR = ["...y...", "...y...", "yyyyyyy", ".yyyyy.", "..yyy..", ".yy.yy.", "yy...yy"];
+const ANGEL = ["....d......", "...dd......", "..bbbd.....", ".bbbbbbd.tt", "ebbbbbbbbtt", ".bbbbbbp.tt", "..bbbpd....", "...dd......", "....d......"];
+const MANTA = ["......b......", "....bbbbb....", "..bbebbbebb..", "bbbbbbbbbbbbb", ".bbbpppppbbb.", "...bbbbbbb...", "......t......", "......t......"];
+const ANGLER = ["gg..........", "g.dd........", "..bbbbbbb.tt", ".bbbbbbbbbtt", "bebbbbbbbbbt", "bwbwbbbbbbbt", ".bbbbbbbbbtt", "..bbbbbbb.tt"];
+const JELLY = ["..ggggg..", ".ggggggg.", "ggggggggg", "ggeggeggg", "ggggggggg", ".p.p.p.p.", ".p.p.p.p.", "..p.p.p..", "..p...p.."];
+const WHALE = ["...bbbbbb..t", "..bbbbbbbbtt", ".bbbbbbbbbt.", "bebbbbbbbb..", "bbpppppbbb..", ".bbbbbbbbb.."];
+const NAUT = ["..sssss..", ".sbbbbbs.", "sbbsssbbs", "sbsbbbsbs", "sbbssbbbs", ".sbbbbbs.", "..sssss..", ".t.t.t.t.", ".t.t.t.t."];
+const KEY = [".yyy......", "y...yyyyyy", "y.....y.y.", ".yyy......"];
+const SWORD = [".......y....", ".......y....", "sssssssyhhhp", ".......y....", ".......y...."];
+const PEARL = [".ppp.", "pwppp", "ppppp", "ppppp", ".ppp."];
+const ROUND = ["....dd....", "..bbbbbb..", ".bbbbbbbbt", "bebbbbbbbt", ".bbbbbbbbt", "..bbbbbb..", "....dd...."];
+const EEL = ["ebbbb.........", ".bbbbbbb......", "....bbbbbbb...", ".......bbbbbbt"];
+const BOTTLE = ["..c..", "..g..", ".ggg.", "gpppg", "gpppg", "gpppg", "gpppg", ".ggg."];
+const TRIDENT = ["y.y.y", "y.y.y", "yyyyy", "..y..", "..y..", "..y..", "..y..", "..y.."];
+const MAP = ["bppppppb", "pppxpppp", "pxpppxpp", "ppppppxp", "bppppppb"];
+const CATF = ["..d.d......", "..bbbbbb.t.", ".bbbbbbbbtt", "bebbbbbbbtt", ".bbbbbbbbtt", "..bppbbb.t."];
+const CROWN = ["y..y..y", "yy.y.yy", "yyyyyyy", "yryyygy", "yyyyyyy"];
+const PUMP = ["...g...", ".ooooo.", "ooooooo", "ookoook", "ooooooo", ".ooooo."];
+const SEAH = ["..bbb..", ".bbbbbb", ".bebbbt", "..bbbtt", "..bbb..", "..bbb..", "...bbb.", "..bbb..", ".tbb..."];
+const CRAB = ["rr.....rr", "r.rrrrr.r", "..rrrrr..", ".rerrrer.", "r.r...r.r"];
+const T = [
+  {n: 'Карась', w: 10, c: {b: '#e9b44c', d: '#c48a2a', t: '#c48a2a', p: '#f7d98a'}, f: 'Зимой карась замирает на дне и спокойно ждёт тепла.'},
+  {n: 'Окунь', w: 8, c: {b: '#7fbf6e', d: '#d9534f', t: '#d9534f', p: '#e8f0c8'}, ex: [[3, 2], [5, 2], [3, 4], [5, 4]], exc: '#2f6b3a', f: 'Полосы помогают окуню прятаться среди водорослей.'},
+  {n: 'Плотва', w: 10, c: {b: '#c9d6e8', d: '#e8453c', t: '#e8453c', p: '#ffffff'}, f: 'Плотва плавает стаей: вместе безопаснее и спокойнее.'},
+  {n: 'Ночной карп', w: 6, c: {b: '#4a6fd8', d: '#2b3f99', t: '#2b3f99', p: '#9fb5f0'}, f: 'Некоторые карпы живут несколько десятилетий.'},
+  {n: 'Лунная рыбка', w: 3, c: {b: '#f3e9ff', d: '#b9a8ff', t: '#b9a8ff', p: '#fff3c4'}, f: 'Говорят, она приплывает только тогда, когда луна смотрит в воду.'},
+  {n: 'Золотая рыбка', w: 2, c: {b: '#ffb52e', d: '#ff8a2e', t: '#ff8a2e', p: '#ffe08a'}, f: 'Старик отпустил её без выкупа. Золотая рыбка из сказки помнит добро, и в жизни такие рыбки помнят месяцами, а не три секунды.'},
+  {n: 'Старый сапог', w: 3, s: BOOT, c: {k: '#7a4b2a', d: '#4a2d18'}, f: 'Ничего страшного. Бывает и такое.'},
+  {n: 'Упавшая звезда', w: 1, s: STAR, c: {y: '#ffd86b'}, f: 'Очень редкий улов. Ночью звёзды иногда падают в воду.'},
+  {n: 'Рыба-клоун', w: 6, c: {b: '#ff8a2e', d: '#ff8a2e', t: '#ff8a2e', p: '#ffd9a0'}, ex: [[3, 1], [3, 2], [3, 3], [3, 4], [6, 1], [6, 2], [6, 3], [6, 4]], exc: '#ffffff', f: 'Живёт среди актиний, и те её не жалят. Многие знают такую рыбку по мультфильмам.'},
+  {n: 'Кои', w: 6, c: {b: '#ffffff', d: '#ffe9d2', t: '#ffe9d2', p: '#fff4ea'}, ex: [[2, 2], [3, 2], [3, 3], [6, 2], [7, 2], [7, 3], [5, 4]], exc: '#e8453c', f: 'В Японии кои считают символом упорства и удачи.'},
+  {n: 'Рыба-ангел', w: 5, s: ANGEL, c: {b: '#ffd86b', d: '#ff8fb1', t: '#ff8fb1', p: '#fff3c4'}, f: 'Молодые рыбы-ангелы раскрашены совсем не так, как взрослые.'},
+  {n: 'Лунная медуза', w: 4, s: JELLY, c: {g: '#ffb8f0', p: '#c084e8'}, f: 'У медуз нет ни мозга, ни сердца, и они прекрасно живут уже сотни миллионов лет.'},
+  {n: 'Манта-призрак', w: 3, s: MANTA, c: {b: '#3b4bb8', p: '#9fb5f0', t: '#3b4bb8'}, f: 'У мант один из самых больших мозгов среди рыб, и они очень любопытны.'},
+  {n: 'Фонарщик', w: 3, s: ANGLER, c: {b: '#3a2f6b', d: '#5a4a99', t: '#5a4a99', g: '#fff3a0', w: '#ffffff', e: '#fff3a0'}, f: 'Её огонёк светится благодаря бактериям, которые в нём живут. В глубине тоже бывает уютный свет.'},
+  {n: 'Малыш белого кита', w: 3, s: WHALE, c: {b: '#f3f0ff', p: '#c9c4e8', t: '#f3f0ff'}, f: 'Литература знает самого знаменитого белого кита. Этот совсем безобидный и ищет компанию.'},
+  {n: 'Рыбка Летучего Голландца', w: 3, c: {b: '#9fe8d0', d: '#6fbfa0', t: '#6fbfa0', p: '#d9fff1'}, f: 'Старая легенда про корабль-призрак, который не может зайти в порт. Рыбка добрая, просто давно в пути.'},
+  {n: 'Крошечный кракен', w: 2, s: JELLY, c: {g: '#e8453c', p: '#a8261f', e: '#fff3a0'}, f: 'Легенды говорят о гигантском кракене. Этот ещё не вырос и боится щекотки.'},
+  {n: 'Ктулху-малёк', w: 2, s: JELLY, c: {g: '#6fbf8a', p: '#3f8a5e', e: '#ffd86b'}, f: 'Он спит и видит сны. Пусть растёт спокойно, будить его не нужно.'},
+  {n: 'Наутилус', w: 2, s: NAUT, c: {s: '#c4703a', b: '#f4d6a0', t: '#e8a56a'}, f: 'Так капитан Немо назвал свою подводную лодку. Настоящие наутилусы почти не меняются сотни миллионов лет.'},
+  {n: 'Золотой ключик', w: 2, s: KEY, c: {y: '#ffd86b'}, f: 'Говорят, он открывает дверь, нарисованную на старом холсте. Все догадываются, какую.'},
+  {n: 'Жемчужина русалочки', w: 2, s: PEARL, c: {p: '#e8e0ff', w: '#ffffff'}, f: 'Говорят, русалочки собирают жемчуг для тех, кто не боится глубины.'},
+  {n: 'Меч из озера', w: 1, s: SWORD, c: {s: '#cfd8ff', y: '#ffd86b', h: '#a9683f', p: '#ff8fb1'}, f: 'Озёрная дева протянула его из воды. Но котику хватит и удочки.'},
+  {n: 'Рыба-луна', w: 3, s: ROUND, c: {b: '#cfd8e8', d: '#9fb0d0', t: '#9fb0d0'}, f: 'Одна из самых тяжёлых костистых рыб, но совершенно мирная. Любит греться у поверхности.'},
+  {n: 'Ледяная рыбка', w: 4, c: {b: '#dff6ff', d: '#9fd8f0', t: '#9fd8f0', p: '#ffffff'}, f: 'У ледяных рыб Антарктики почти бесцветная кровь. Они живут там, где другим слишком холодно.'},
+  {n: 'Грозовой угорь', w: 3, s: EEL, c: {b: '#3a4a8a', t: '#3a4a8a'}, ex: [[2, 1, '#ffd86b'], [5, 2, '#ffd86b'], [9, 3, '#ffd86b']], f: 'Электрический угорь на самом деле не угорь. Его разряд сильнее розетки, но этот добрый.'},
+  {n: 'Светлячок-рыбка', w: 5, c: {b: '#e8ff9a', d: '#9fd96b', t: '#9fd96b', p: '#ffffff'}, f: 'В справочниках таких нет. Они появляются там, где летают светлячки.'},
+  {n: 'Вавилонская рыбка', w: 3, c: {b: '#ffe066', d: '#ffb52e', t: '#ffb52e', p: '#fff3c4'}, f: 'Говорят, если вставить её в ухо, поймёшь любой язык. Лучше не проверять.'},
+  {n: 'Бутылка с письмом', w: 3, item: 1, s: BOTTLE, c: {g: '#9fe8d0', c: '#a9683f', p: '#fff3c4'}, f: 'Внутри записка: «Всё будет хорошо». Больше ничего, и это уже много.'},
+  {n: 'Нептунов трезубец', w: 1, item: 1, s: TRIDENT, c: {y: '#ffd86b'}, f: 'Его потерял кто-то очень важный. Но давно не сердится.'},
+  {n: 'Старая карта', w: 2, item: 1, s: MAP, c: {p: '#f4d6a0', x: '#e8453c', b: '#a9683f'}, f: 'Крестик указывает на тот самый берег, где ты сидишь. Клад уже здесь.'},
+  {n: 'Радужный карась', w: 3, need: 3, c: {b: '#f3e9ff', d: '#ffd86b', t: '#ffd86b', p: '#ffffff'}, ex: [[3, 1, '#ff6f4a'], [3, 2, '#ffd86b'], [3, 3, '#5fdc8a'], [3, 4, '#4fd8ff'], [6, 1, '#9a6bff'], [6, 2, '#ff6fb0'], [6, 3, '#ffd86b'], [6, 4, '#5fdc8a']], f: 'Награда за задания. Переливается всеми цветами, когда на воду падает свет.'},
+  {n: 'Рыба-кот', w: 2, need: 6, s: CATF, c: {b: '#ffd9a0', d: '#ff8fb1', t: '#ffb870', p: '#fff3e0'}, f: 'Мур. Если приложить ухо к воде, иногда слышно. Редкая награда за верность пруду.'},
+  {n: 'Небесный улов', w: 1, sky: 1, item: 1, s: CROWN, c: {y: '#ffd86b', r: '#ff6f8f', g: '#4fd8ff'}, f: 'Говорят, небо давно кому-то отдано. Но эту звезду ты вытащил сам.'},
+  {n: 'Щука', w: 7, c: {b: '#6f9f5a', d: '#4f7a3f', t: '#4f7a3f', p: '#d9e8b0'}, ex: [[2, 1], [4, 2], [6, 1], [3, 3], [5, 4]], exc: '#3e5e30', f: 'Щука может долго стоять неподвижно в засаде и бросается за добычей внезапно.'},
+  {n: 'Лещ', w: 8, c: {b: '#c9b27a', d: '#8a7a4a', t: '#8a7a4a', p: '#efe3b8'}, f: 'Лещ кормится у дна и поднимает облачка ила.'},
+  {n: 'Радужная форель', w: 5, c: {b: '#9fc7d6', d: '#6f9fb8', t: '#6f9fb8', p: '#e8f6fb'}, ex: [[2, 3], [3, 3], [4, 3], [5, 3], [6, 3]], exc: '#ff8fb1', f: 'Радужной форели нужна чистая и прохладная вода.'},
+  {n: 'Сом', w: 4, c: {b: '#6d6a7a', d: '#4a4858', t: '#4a4858', p: '#b9b6c8'}, ex: [[0, 3], [0, 4]], exc: '#4a4858', f: 'У сома длинные усы, которыми он чувствует добычу в тёмной воде.'},
+  {n: 'Лосось', w: 5, c: {b: '#ff9f8a', d: '#e8705a', t: '#e8705a', p: '#ffd9cf'}, f: 'Лосось возвращается нереститься в тот же ручей, где родился.'},
+  {n: 'Налим', w: 5, c: {b: '#8a8a5a', d: '#5f5f3a', t: '#5f5f3a', p: '#d9d9a8'}, f: 'Налим любит холодную воду и становится активнее зимой.'},
+  {n: 'Ёрш', w: 7, c: {b: '#a39a6b', d: '#7a7040', t: '#7a7040', p: '#e8e2b8'}, ex: [[3, 0], [4, 0], [5, 0]], exc: '#7a7040', f: 'Ёрш колючий, но очень осторожный.'},
+  {n: 'Фугу', w: 3, s: ROUND, c: {b: '#f3e6a0', d: '#c9b46a', t: '#c9b46a'}, ex: [[3, 2], [6, 3], [4, 4]], exc: '#c9884a', f: 'Рыба-фугу надувается шариком, когда пугается. Не обижай её.'},
+  {n: 'Морской конёк', w: 3, s: SEAH, c: {b: '#ffb86b', t: '#e8863a'}, f: 'У морских коньков детёнышей вынашивает самец.'},
+  {n: 'Краб', w: 4, s: CRAB, c: {r: '#e8663c'}, f: 'Крабы ходят боком: так им удобнее всего.'},
+  {n: 'Ёлочная рыбка', w: 9, hol: 'ny', c: {b: '#4fa86a', d: '#2f7a45', t: '#2f7a45', p: '#bfe8c8'}, ex: [[2, 2, '#ff6f8f'], [4, 3, '#ffd86b'], [5, 1, '#4fd8ff']], f: 'Появляется только под Новый год и немного похожа на маленькую ёлку.'},
+  {n: 'Рыбка-валентинка', w: 9, hol: 'val', c: {b: '#ff8fb1', d: '#e8588a', t: '#e8588a', p: '#ffd6e8'}, ex: [[4, 2, '#ffffff'], [3, 3, '#ffffff']], f: 'Приплывает 14 февраля и любит плавать парами.'},
+  {n: 'Мимозовая рыбка', w: 9, hol: 'mar', c: {b: '#ffd84a', d: '#e8b020', t: '#e8b020', p: '#fff3b0'}, ex: [[3, 2, '#ffffff'], [5, 3, '#ffffff']], f: 'Приплывает 8 марта и жёлтая, как веточка мимозы.'},
+  {n: 'Рыбка-привидение', w: 9, hol: 'hal', c: {b: '#e9e4ff', d: '#b9b0e8', t: '#b9b0e8', p: '#ffffff'}, f: 'Появляется перед Хэллоуином и просто хочет компанию.'},
+  {n: 'Тыква из пруда', w: 6, hol: 'hal', item: 1, s: PUMP, c: {g: '#6fbf5a', o: '#ff9a3c', k: '#3a1f0a'}, f: 'Откуда в пруду тыква, никто не знает. Но на Хэллоуин она очень кстати.'}
+];
+const cache = {};
+function spr(i) {
+  if (cache[i]) return cache[i];
+  const t = T[i], rows = t.s || SH, cv = document.createElement('canvas'), w = rows[0].length + 2, h = rows.length + 2;
+  cv.width = w; cv.height = h; const g = cv.getContext('2d');
+  rows.forEach((r, j) => [...r].forEach((ch, k) => { const col = t.c[ch] || (ch === 'e' ? '#12102b' : null); if (col) { g.fillStyle = col; g.fillRect(k + 1, j + 1, 1, 1); } }));
+  (t.ex || []).forEach(p => { g.fillStyle = p[2] || t.exc; g.fillRect(p[0] + 1, p[1] + 1, 1, 1); });
+  const d = g.getImageData(0, 0, w, h), a = d.data, o = new Uint8ClampedArray(a);
+  for (let y = 0; y < h; y++) for (let X = 0; X < w; X++) {
+    if (a[(y * w + X) * 4 + 3]) continue;
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const A = X + dx, B = y + dy; return A >= 0 && B >= 0 && A < w && B < h && a[(B * w + A) * 4 + 3]; })) { const p = (y * w + X) * 4; o[p] = 10; o[p + 1] = 8; o[p + 2] = 32; o[p + 3] = 255; }
+  }
+  g.putImageData(new ImageData(o, w, h), 0, 0); return cache[i] = cv;
+}
+let got = T.map(() => 0);
+try { const s = JSON.parse(localStorage.getItem('pond_fish')); if (Array.isArray(s)) s.forEach((v, i) => { if (i < got.length) got[i] = v | 0; }); } catch (e) {}
+const CAT = ["bb.....bb", "bbbbbbbbb", "bebbbbbeb", "bpbbnbbpb", "bbbbbbbbb", ".bbbbbbb.", ".bb...bb."];
+const PAL = {b: '#f3e9ff', e: '#12102b', p: '#ff8fb1', n: '#ff8fb1'};
+const stars = Array.from({length: 34}, () => ({x: Math.random() * W | 0, y: Math.random() * 100 | 0, p: Math.random() * 9}));
+const flies = Array.from({length: 10}, () => ({x: Math.random() * W, y: 90 + Math.random() * 70, a: Math.random() * 6.28, s: .08 + Math.random() * .1, p: Math.random() * 9}));
+const shadows = Array.from({length: 4}, (_, i) => ({x: Math.random() * W, y: WY + 8 + i * 10, v: (.06 + Math.random() * .07) * (i % 2 ? 1 : -1)}));
+let S = 'idle', t = 0, t0 = 0, bx = 0, by = 0, px = 0, py = 0, biteAt = 0, pick = 0, ripples = [], heart = -1, nib = false, msgT = 0;
+
+function pickFish() {
+  const BA = BAITS[bait].m, wb = WB[weather] || {};
+  const wt = i => {
+    const f = T[i]; if (f.need && qd < f.need) return 0;
+    if (f.sky && !(weather === 'clear' || wish)) return 0;
+    if (f.hol && holiday() !== f.hol) return 0;
+    let v = Math.pow(f.w, .7) * (wb[f.n] || 1) * (MOONFISH.includes(f.n) ? 1 + 1.5 * MOONLIT : 1) * (BA[f.n] || (bait === 0 && f.w >= 6 ? 1.3 : 1));
+    if (wish && f.w <= 3) v *= 3.5;
+    if (!got[i]) v *= 1.5;
+    const r = recent.indexOf(i); if (r >= 0) v *= [.08, .3, .55, .8][r];
+    return v;
+  };
+  let tot = 0; T.forEach((f, i) => tot += wt(i));
+  let r = Math.random() * tot;
+  for (let i = 0; i < T.length; i++) { r -= wt(i); if (r <= 0) return i; }
+  return 0;
+}
+function line(a, b, bx2, by2, col) { x.fillStyle = col; const n = Math.max(1, Math.ceil(Math.hypot(bx2 - a, by2 - b))); for (let i = 0; i <= n; i++) x.fillRect(Math.round(a + (bx2 - a) * i / n), Math.round(b + (by2 - b) * i / n), 1, 1); }
+function ring(cx, cy, r, col) { x.fillStyle = col; for (let a = 0; a < 6.28; a += 1 / Math.max(r, 4)) x.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * .45), 1, 1); }
+function disc(cx, cy, r, col) { x.fillStyle = col; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r) x.fillRect(cx + i, cy + j, 1, 1); }
+function say(s) { $('txt').textContent = s; }
+function setS(s, txt) { S = s; t0 = performance.now(); if (txt) say(txt); }
+function ripple(X, Y) { ripples.push({x: X, y: Y, r: 1}); }
+
+const BACK = [
+  "..kk........kk..", ".kwwk......kwwk.", ".kwwwkkkkkkwwwk.", "kwwwwwwwwwwwwwwk",
+  "kwwwwwwwwwwwwwwk", "kwwwwwwwwwwwwwwk", "kwwwwwwwwwwwwwwk", ".kwwwwwwwwwwwwk.",
+  "..krrrrrrrrrrk..", "..kwwwwwwwwwwk..", ".kwwwwwwwwwwwwk.", ".kwwwwwwwwwwwwk.",
+  "kwwwwwwwwwwwwwwk", "kwwwwwwwwwwwwwwk", "kwwwwwwwwwwwwwwk", ".kwwwwwwwwwwwwk.", "..kkkkkkkkkkkk.."
+];
+const TAILB2 = ["..kk..", ".kwwk.", "kwwwk.", "kwwk..", "kkk..."], TAILB = ["...kk.", "..kwwk", ".kwwk.", "kwwk..", "kkk..."], PAWB = ["kkkk", "kwwk", "kwwk", "kkkk"];
+const SCARF = [{c: '#e8453c', n: 'Красный', need: 0}, {c: '#6fa8ff', n: 'Синий', need: 2}, {c: '#ffd86b', n: 'Жёлтый', need: 3}, {c: '#ff7fb0', n: 'Розовый', need: 5}, {c: '#5fdc8a', n: 'Зелёный', need: 7}];
+const HEADN = [{id: '', n: 'Без', need: 0}, {id: 'bow', n: 'Бант', need: 1}, {id: 'beanie', n: 'Шапка', need: 4}, {id: 'wreath', n: 'Венок', need: 6}, {id: 'phones', n: 'Наушники', need: 8}];
+let wear = {w: {head: '', scarf: 0}, g: {head: '', scarf: 1}};
+const HEADS = {
+  bow: (put) => put(["p.p", "ppp", "p.p"], 13, 1, {p: '#ff7fb0'}),
+  beanie: (put) => put(["..kwwk..", ".kbbbbk.", "kbbbbbbk", "kllllllk"], 5, 1, {k: '#1a1230', w: '#ffffff', b: '#4a6fd8', l: '#9fb5f0'}),
+  wreath: (put) => put(["gpgyygpgpg"], 4, 3, {g: '#2fbf6a', p: '#ff7fb0', y: '#ffd86b'}),
+  phones: (put, g) => { g.fillStyle = '#4a4660'; g.fillRect(3, 3, 12, 1); g.fillStyle = '#6fa8ff'; g.fillRect(0, 4, 3, 4); g.fillRect(15, 4, 3, 4); g.fillStyle = '#1a1230'; g.fillRect(0, 4, 1, 4); g.fillRect(17, 4, 1, 4); }
+};
+function mkCat(pal, mirror, fr, head) {
+  const cv = document.createElement('canvas'); cv.width = 22; cv.height = 17; const g = cv.getContext('2d');
+  const put = (rows, ox, oy, p) => rows.forEach((r, j) => [...r].forEach((ch, i) => { const col = (p || pal)[ch]; if (col) { g.fillStyle = col; g.fillRect(ox + i, oy + j, 1, 1); } }));
+  put(fr ? TAILB2 : TAILB, 16, 12); put(BACK, 1, 0);
+  if (head && HEADS[head]) HEADS[head](put, g);
+  put(PAWB, 0, 9); put(PAWB, 14, 9);
+  if (!mirror) return cv;
+  const m = document.createElement('canvas'); m.width = 22; m.height = 17; const h = m.getContext('2d'); h.translate(22, 0); h.scale(-1, 1); h.drawImage(cv, 0, 0); return m;
+}
+const PW = {k: '#1a1230', w: '#fbf5ff', r: '#e8453c'}, PG = {k: '#0d0818', w: '#6a6580', r: '#6fa8ff'};
+let whiteCat, grayCat, whiteCat2, grayCat2, grayHL, grayHL2, whiteHL, whiteHL2;
+function buildCats() {
+  const a = Object.assign({}, PW, {r: SCARF[wear.w.scarf].c}), b = Object.assign({}, PG, {r: SCARF[wear.g.scarf].c});
+  whiteCat = mkCat(a, false, 0, wear.w.head); whiteCat2 = mkCat(a, false, 1, wear.w.head);
+  grayCat = mkCat(b, true, 0, wear.g.head); grayCat2 = mkCat(b, true, 1, wear.g.head);
+  grayHL = headless(grayCat); grayHL2 = headless(grayCat2); whiteHL = headless(whiteCat); whiteHL2 = headless(whiteCat2);
+  if (window.posesReady) buildPoses();
+}
+buildCats();
+const WN = {clear: 'Ночь', rain: 'Дождь', fog: 'Туман', snow: 'Снег', storm: 'Гроза', dawn: 'Рассвет'}, WK = Object.keys(WN);
+const WB = {
+  clear: {'Упавшая звезда': 3, 'Лунная рыбка': 1.5, 'Светлячок-рыбка': 2.5, 'Рыба-ангел': 1.5},
+  rain: {'Окунь': 2.5, 'Плотва': 2, 'Лунная медуза': 2, 'Старый сапог': 2},
+  fog: {'Лунная рыбка': 3, 'Рыбка Летучего Голландца': 3.5, 'Ктулху-малёк': 3, 'Фонарщик': 2.5, 'Вавилонская рыбка': 2, 'Светлячок-рыбка': 1.5},
+  snow: {'Карась': 2.5, 'Наутилус': 2, 'Жемчужина русалочки': 2, 'Ледяная рыбка': 5},
+  storm: {'Грозовой угорь': 6, 'Нептунов трезубец': 3, 'Крошечный кракен': 3, 'Бутылка с письмом': 2.5},
+  dawn: {'Золотая рыбка': 2.5, 'Кои': 3, 'Рыба-луна': 3, 'Радужный карась': 2.5, 'Рыба-ангел': 2, 'Старая карта': 2}
+};
+const mkm = (names, v) => { const o = {}; names.forEach(n => o[n] = v); return o; };
+const BAITS = [
+  {n: 'Червяк', d: 'Обычная наживка. Любят все, особенно привычные рыбы.', m: {}},
+  {n: 'Светлячок', d: 'Привлекает светящихся и ночных обитателей.', m: mkm(['Лунная рыбка', 'Фонарщик', 'Лунная медуза', 'Рыбка Летучего Голландца', 'Светлячок-рыбка', 'Манта-призрак', 'Ледяная рыбка'], 3)},
+  {n: 'Жемчуг', d: 'Манит редкие находки и странные предметы.', m: mkm(['Золотой ключик', 'Жемчужина русалочки', 'Меч из озера', 'Упавшая звезда', 'Нептунов трезубец', 'Старая карта', 'Бутылка с письмом', 'Наутилус', 'Золотая рыбка', 'Радужный карась', 'Рыба-кот'], 3)}
+];
+let bolt = 0, boltX = 60, nextBolt = 0, thunderAt = 0, ss = null, nextSS = performance.now() + 20000, wish = false, bait = 0, qd = 0, aq = [], recent = [], decor = {};
+const wbtn = {}; let two = false, weather = 'clear', nextW = performance.now() + 80000, music = false, master = null, rainG = null, ac = null, bus = {}, vol = {music: .8, rain: .8, nature: .8, sfx: .8}, viewOnly = false, starBoost = 0, secTaps = 0, secT = 0, guests = [], nextGuest = performance.now() + 15000, nextN = 0, mi = 3, musTimer = null;
+const drops = Array.from({length: 70}, () => ({x: Math.random() * W, y: Math.random() * H, v: 120 + Math.random() * 60, land: WY + 6 + Math.random() * (GY - WY - 12)}));
+const flakes = Array.from({length: 55}, () => ({x: Math.random() * W, y: Math.random() * H, v: 10 + Math.random() * 14, p: Math.random() * 6, s: Math.random() < .25 ? 2 : 1}));
+function setWeather(k) {
+  weather = k; Object.keys(wbtn).forEach(j => wbtn[j].classList.toggle('on', j === k)); nextW = performance.now() + 70000 + Math.random() * 40000;
+  if (rainG) rainG.gain.setTargetAtTime(music && (k === 'rain' || k === 'storm') ? .05 : 0, ac.currentTime, .6);
+  if (S === 'idle') { say({clear: 'Тихая ночь', rain: 'Начался дождь', fog: 'Над водой туман', snow: 'Пошёл снег', storm: 'Началась гроза', dawn: 'Наступает рассвет'}[k]); setTimeout(() => { if (S === 'idle') say('Коснись воды, чтобы забросить'); }, 2500); }
+}
+const SC = [220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33];
+function applyVol() { if (bus.music) ['music', 'rain', 'nature', 'sfx'].forEach(k => bus[k].gain.value = vol[k]); }
+function tone(f, t0, d, v, ty, bs) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = ty || 'triangle'; o.frequency.value = f;
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + .06); g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+  o.connect(g); g.connect(bs || bus.music); o.start(t0); o.stop(t0 + d + .1);
+}
+function startMusic() {
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+  if (ac.state === 'suspended') ac.resume();
+  if (!master) {
+    master = ac.createGain(); master.connect(ac.destination); ['music', 'rain', 'nature', 'sfx'].forEach(k => { bus[k] = ac.createGain(); bus[k].connect(master); }); applyVol();
+    [110, 164.81].forEach((f, i) => {
+      const o = ac.createOscillator(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain();
+      o.type = 'sine'; o.frequency.value = f; g.gain.value = .018; l.frequency.value = .08 + i * .05; lg.gain.value = .012;
+      l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(bus.music); o.start(); l.start();
+    });
+    const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const n = ac.createBufferSource(), f = ac.createBiquadFilter(); n.buffer = b; n.loop = true; f.type = 'lowpass'; f.frequency.value = 1800;
+    rainG = ac.createGain(); rainG.gain.value = 0; n.connect(f); f.connect(rainG); rainG.connect(bus.rain); n.start();
+  }
+  master.gain.setTargetAtTime(.9, ac.currentTime, .3); rainG.gain.setTargetAtTime(weather === 'rain' || weather === 'storm' ? .05 : 0, ac.currentTime, .5);
+  nextN = ac.currentTime + .3; clearInterval(musTimer);
+  musTimer = setInterval(() => {
+    if (!music) return;
+    while (nextN < ac.currentTime + .8) {
+      mi = Math.max(0, Math.min(SC.length - 1, mi + [-2, -1, -1, 1, 1, 2][Math.random() * 6 | 0]));
+      const f = SC[Math.min(SC.length - 1, mi + (weather === 'snow' ? 2 : weather === 'dawn' ? 1 : 0))] * (weather === 'rain' || weather === 'storm' ? .5 : 1);
+      tone(f, nextN, (weather === 'snow' || weather === 'dawn') ? 2.6 : 2.2, .045, (weather === 'snow' || weather === 'dawn') ? 'sine' : 'triangle');
+      if (Math.random() < .3) tone(f * 1.5, nextN + .02, 2.2, .02, 'sine');
+      nextN += (weather === 'fog' ? 1.8 : 1) + Math.random() * .9;
+    }
+  }, 300);
+}
+function stopMusic() { clearInterval(musTimer); if (master) master.gain.setTargetAtTime(0, ac.currentTime, .3); }
+function sfxThunder() {
+  if (!music || !ac) return;
+  const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = 300; g.gain.value = .5;
+  s.connect(f); f.connect(g); g.connect(bus.sfx); s.start();
+}
+function sfxCast() { if (music) tone(180, ac.currentTime, .18, .05, 'sine', bus.sfx); }
+function sfxBite() { if (music) { const n = ac.currentTime; tone(330, n, .25, .05, 'sine', bus.sfx); tone(220, n + .1, .3, .04, 'sine', bus.sfx); } }
+function sfxCatch() { if (music) { const n = ac.currentTime; [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, n + i * .12, .6, .05, 'triangle', bus.sfx)); } }
+function weatherDraw(now) {
+  if (now > nextW) setWeather(pickWeather());
+  const dt = .016;
+  if (weather === 'storm') {
+    if (now > nextBolt) { bolt = now; nextBolt = now + 3500 + Math.random() * 6500; boltX = 20 + Math.random() * 80; thunderAt = now + 500 + Math.random() * 900; }
+    if (bolt && now - bolt < 260) {
+      x.globalAlpha = (1 - (now - bolt) / 260) * .45; x.fillStyle = '#e8ecff'; x.fillRect(0, 0, W, GY); x.globalAlpha = 1;
+      if (now - bolt < 160) { let b2 = boltX; x.fillStyle = '#fff'; for (let yy = 0; yy < WY; yy += 6) { x.fillRect(b2 | 0, yy, 2, 6); b2 += (Math.random() - .5) * 8; } }
+    }
+    if (thunderAt && now > thunderAt) { thunderAt = 0; sfxThunder(); }
+  }
+  if (now > nextSS && !ss && (weather === 'clear' || weather === 'fog' || weather === 'snow')) { ss = {x: Math.random() * 40, y: 8 + Math.random() * 25, vx: 34, vy: 17, l: 3.4}; nextSS = now + 45000 + Math.random() * 45000; }
+  if (ss) {
+    ss.x += ss.vx * dt; ss.y += ss.vy * dt; ss.l -= dt;
+    for (let k = 0; k < 9; k++) { x.globalAlpha = 1 - k / 9; x.fillStyle = '#fff3c4'; x.fillRect((ss.x - k * ss.vx * .03) | 0, (ss.y - k * ss.vy * .03) | 0, 1, 1); }
+    x.globalAlpha = 1; x.fillStyle = '#fff'; x.fillRect(ss.x | 0, ss.y | 0, 2, 2);
+    if (ss.l <= 0 || ss.x > W) ss = null;
+  }
+  if (weather === 'rain' || weather === 'storm') {
+    x.fillStyle = weather === 'storm' ? 'rgba(5,5,20,.5)' : 'rgba(10,10,30,.32)'; x.fillRect(0, 0, W, GY); x.fillStyle = '#8fb0ff'; x.globalAlpha = .65;
+    drops.forEach(d => {
+      d.y += d.v * dt; d.x -= d.v * dt * .2;
+      if (d.y > d.land) { if (Math.random() < .12) ripple(d.x, d.y); d.y = -4; d.x = Math.random() * (W + 20); d.land = WY + 6 + Math.random() * (GY - WY - 12); }
+      x.fillRect(d.x | 0, d.y | 0, 1, 3);
+    });
+    x.globalAlpha = 1;
+  } else if (weather === 'snow') {
+    x.fillStyle = 'rgba(180,200,255,.07)'; x.fillRect(0, 0, W, GY); x.fillStyle = '#fff'; x.globalAlpha = .85;
+    flakes.forEach(f => { f.y += f.v * dt; f.x += Math.sin(now / 900 + f.p) * .15; if (f.y > GY - 4) { f.y = -3; f.x = Math.random() * W; } x.fillRect(f.x | 0, f.y | 0, f.s, f.s); });
+    x.globalAlpha = 1; x.fillStyle = '#e8eeff'; for (let i = 0; i < W; i += 3) x.fillRect(i, GY, 2, i % 7 === 0 ? 2 : 1);
+  } else if (weather === 'fog') {
+    x.fillStyle = '#cfd8ff';
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 13; i++) { x.globalAlpha = Math.max(0, .09 + .08 * Math.sin(now / 1800 + i * .9 + j * 1.7)); x.fillRect(i * 10 - ((now / 120 + j * 20) % 10), 92 + j * 13, 12, 9); }
+    x.globalAlpha = 1;
+  }
+}
+function decorDraw() {
+  if (decor.garland) for (let i = 0; i < W; i += 10) { const y = 5 + Math.round(Math.sin(i / 18) * 3); x.fillStyle = '#6a5acd'; x.fillRect(i, y, 10, 1); if (((t / 30 + i) | 0) % 3) { x.fillStyle = '#ffd86b'; x.fillRect(i + 4, y + 1, 2, 2); } }
+  if (decor.lantern) { x.fillStyle = 'rgba(255,216,107,' + (.14 + .04 * Math.sin(t / 15)) + ')'; x.fillRect(96, GY - 20, 18, 18); x.fillStyle = '#3a3560'; x.fillRect(104, GY - 10, 1, 10); x.fillStyle = '#ffd86b'; x.fillRect(102, GY - 15, 5, 5); x.fillStyle = '#12102b'; x.fillRect(102, GY - 16, 5, 1); }
+  if (decor.flowers) [[74, '#ff8fb1'], [80, '#ffd86b'], [86, '#cfa8ff'], [92, '#ff8fb1']].forEach(f => { x.fillStyle = '#2fbf6a'; x.fillRect(f[0], GY - 4, 1, 4); x.fillStyle = f[1]; x.fillRect(f[0] - 1, GY - 6, 3, 2); x.fillRect(f[0], GY - 7, 1, 1); });
+  if (decor.boat) { const bx3 = Math.round((t / 5) % 140) - 14, by3 = WY + 30 + Math.round(Math.sin(t / 25)); x.fillStyle = '#a9683f'; x.fillRect(bx3, by3, 12, 3); x.fillRect(bx3 + 1, by3 + 3, 10, 1); x.fillStyle = '#6e3f25'; x.fillRect(bx3 + 5, by3 - 8, 1, 8); x.fillStyle = '#f3e9ff'; for (let j = 0; j < 6; j++) x.fillRect(bx3 + 6, by3 - 8 + j, 5 - j, 1); }
+}
+function draw(now) {
+  t++;
+  const dawn = weather === 'dawn', pal = dawn ? ['#3a2a6e', '#9a5a9a', '#ffa27a'] : ['#12102b', '#1a1745', '#261f5c'];
+  x.fillStyle = pal[0]; x.fillRect(0, 0, W, H);
+  x.fillStyle = pal[1]; x.fillRect(0, 70, W, 30); x.fillStyle = pal[2]; x.fillRect(0, 100, W, WY - 100);
+  if (weather === 'clear' || weather === 'fog' || weather === 'snow') { stars.forEach(s => { const b = starBoost > now; x.fillStyle = b ? '#ffffff' : (((t / 40 + s.p) | 0) % 3 ? '#8d86c9' : '#f3e9ff'); x.fillRect(s.x, s.y, b ? 2 : 1, b ? 2 : 1); }); secDraw(now); }
+  if (dawn) { disc(60, WY - 2, 13, '#ffe0a0'); disc(60, WY - 2, 9, '#fff3c4'); } else drawMoon();
+  x.fillStyle = dawn ? '#3a5fa8' : '#1b2f6e'; x.fillRect(0, WY, W, GY - WY);
+  shadows.forEach(s => { s.x += s.v; if (s.x < -12) s.x = W + 8; if (s.x > W + 12) s.x = -8; x.fillStyle = '#16275c'; x.fillRect(s.x | 0, s.y, 8, 3); x.fillRect((s.x + (s.v > 0 ? -2 : 8)) | 0, s.y, 2, 3); });
+  x.fillStyle = '#2b4590';
+  for (let y = WY + 3; y < GY; y += 5) for (let i = 0; i < W; i += 13) x.fillRect((i + (y * 3 + t / 8)) % W | 0, y, 3, 1);
+  x.fillStyle = dawn ? '#ffd0a0' : '#fff3c4'; for (let y = WY + 2; y < GY; y += 4) x.fillRect((dawn ? 58 : 94) + Math.sin(t / 30 + y) * 3 | 0, y, 4, 1);
+  ripples = ripples.filter(r => r.r < 18);
+  ripples.forEach(r => { r.r += .22; ring(r.x | 0, r.y | 0, r.r | 0, r.r > 11 ? '#3a5db0' : '#7fa0ee'); });
+  x.fillStyle = '#0a0820'; x.fillRect(0, GY, W, H - GY);
+  for (let i = 3; i < W; i += 9) { x.fillStyle = '#1c1a45'; x.fillRect(i, GY - 2, 1, 2); x.fillRect(i + 2, GY - 3, 1, 3); }
+  guestsDraw(now); decorDraw(); extrasDraw(now);
+  const dz = (S === 'wait' || S === 'idle') && now - lastTouch > 40000, lean = kiss > now || kiss2 > now || dz ? 0 : snug > now || weather === 'rain' || weather === 'storm' ? 2 : 0, pose = two ? (kiss2 > now ? 'lips' : kiss > now ? 'cheek' : dz ? 'sleep' : '') : '', hop = heart >= 0 && heart < 16 ? -2 : 0, sw = (t % 240) < 40 ? 1 : 0, cy0 = CY + hop;
+  x.fillStyle = '#ff8fb1'; x.fillRect(two ? CX - 19 : CX - 2, GY + 2, two ? 44 : 30, 3);
+  if (two && !pose) x.drawImage(kiss > now || kiss2 > now ? (sw ? grayHL2 : grayHL) : (sw ? grayCat2 : grayCat), CX - 17 + lean, cy0 + (hop ? 1 : 0)); else if (two && pose === 'sleep') x.drawImage(POSES.sleepG, CX - 22, cy0 + 9);
+  if (pose && pose !== 'sleep') x.drawImage(POSES[pose], CX + PO[pose], cy0 + 17 - POSES[pose].height); else x.drawImage(sw ? whiteCat2 : whiteCat, CX, cy0);
+  line(PAW[0], PAW[1] + hop, TIP[0], TIP[1], '#a9683f'); line(PAW[0] + 1, PAW[1] + hop, TIP[0] + 1, TIP[1], '#a9683f');
+  x.drawImage(whiteCat, 14, 9, 4, 2, CX + 14, cy0 + 9, 4, 2);
+  const HP = [[1,0],[3,0],[0,1],[1,1],[2,1],[3,1],[4,1],[1,2],[2,2],[3,2],[2,3]];
+  if (heart >= 0 && heart < 110) { x.fillStyle = '#ff8fb1'; const hy = CY - 6 - heart / 5 | 0; HP.forEach(p => x.fillRect(CX + 7 + p[0], hy + p[1], 1, 1)); heart++; }
+  catsExtra(dz, cy0);
+
+
+  const el = now - t0;
+  if (S === 'cast') {
+    const u = Math.min(1, el / 650); px = TIP[0] + (bx - TIP[0]) * u; py = TIP[1] + (by - TIP[1]) * u - Math.sin(u * Math.PI) * 18;
+    if (u >= 1) { ripple(bx, by); biteAt = now + (3500 + Math.random() * 5500) * (two ? .75 : 1); nib = false; setS('wait', 'Тише… просто ждём'); }
+  } else if (S === 'wait') {
+    px = bx; py = by + Math.sin(t / 22) * .8;
+    if (!nib && now > biteAt - 1200) { nib = true; ripple(bx, by); }
+    if (now >= biteAt) { pick = pickFish(); ripple(bx, by); sfxBite(); setS('bite', 'Клюёт! Коснись'); }
+  } else if (S === 'bite') {
+    px = bx; py = by + 2;
+    if (t % 25 === 0) ripple(bx, by);
+    if (el > 2400) { S = 'idle'; say('Рыбка уплыла. Ничего страшного'); setTimeout(() => { if (S === 'idle') say('Коснись воды, чтобы забросить'); }, 2200); }
+  } else if (S === 'reel') {
+    const u = Math.min(1, el / 950), tx = 44, ty = GY - 16;
+    px = bx + (tx - bx) * u; py = by + (ty - by) * u - Math.sin(u * Math.PI) * 26;
+    const f = spr(pick); x.drawImage(f, Math.round(px - f.width / 2), Math.round(py - f.height / 2));
+    if (u >= 1) showCard();
+  }
+  if (S === 'cast' || S === 'wait' || S === 'bite' || S === 'reel') {
+    line(TIP[0], TIP[1], px | 0, py | 0, '#cfd8ff');
+    if (S !== 'reel') { x.fillStyle = '#e8453c'; x.fillRect((px | 0) - 1, (py | 0) - 3, 3, 2); if (S !== 'bite') { x.fillStyle = '#fff'; x.fillRect((px | 0) - 1, (py | 0) - 1, 3, 2); } }
+  }
+  flies.forEach(f => {
+    f.a += (Math.random() - .5) * .15; f.x += Math.cos(f.a) * f.s; f.y += Math.sin(f.a) * f.s * .6;
+    if (f.x < 2 || f.x > W - 2) f.a = Math.PI - f.a; if (f.y < 75 || f.y > GY - 6) f.a = -f.a;
+    f.x = Math.max(2, Math.min(W - 2, f.x)); f.y = Math.max(75, Math.min(GY - 6, f.y));
+    if (!(f.hide > now) && (weather === 'clear' || weather === 'fog') && ((t / 25 + f.p) | 0) % 4) { x.fillStyle = 'rgba(232,255,154,.25)'; x.fillRect((f.x | 0) - 1, (f.y | 0) - 1, 4, 4); x.fillStyle = '#e8ff9a'; x.fillRect(f.x | 0, f.y | 0, 2, 2); }
+  });
+  weatherDraw(now);
+  requestAnimationFrame(draw);
+}
+function showCard() {
+  S = 'card'; const isNew = !got[pick]; got[pick]++; recent.unshift(pick); recent.length = Math.min(recent.length, 4); wish = false; questsOnCatch(pick, isNew);
+  try { localStorage.setItem('pond_fish', JSON.stringify(got)); } catch (e) {}
+  const f = spr(pick), b = $('big'); b.width = f.width; b.height = f.height; b.style.width = f.width * 6 + 'px'; b.style.height = f.height * 6 + 'px';
+  const g = b.getContext('2d'); g.clearRect(0, 0, f.width, f.height); g.drawImage(f, 0, 0);
+  $('nw').textContent = (isNew ? 'Новая находка' : 'Поймано раз: ' + got[pick]) + (T[pick].w <= 2 ? '. Очень редкая!' : T[pick].w <= 4 ? '. Редкая!' : '');
+  $('nm').textContent = T[pick].n; $('ft').textContent = T[pick].f;
+  $('card').hidden = false; heart = 0; sfxCatch(); logCatch();
+  $('aqb').disabled = false; $('aqb').textContent = aq.length >= 12 ? 'Заменить самую старую' : 'В аквариум';
+}
+c.addEventListener('pointerdown', e => {
+  const r = c.getBoundingClientRect(), mx = (e.clientX - r.left) / r.width * W, my = (e.clientY - r.top) / r.height * H;
+  if (tapExtras(mx, my)) return;
+  if (secVis() && Math.hypot(SEC.x + 1 - mx, SEC.y + 1 - my) < 9) { secretTap(); return; }
+  if (ss && Math.hypot(ss.x - mx, ss.y - my) < 12) { ss = null; wish = true; say('Желание загадано. Следующая находка будет особенной'); setTimeout(() => { if (S === 'idle') say('Коснись воды, чтобы забросить'); }, 3200); return; }
+  if (S === 'idle') {
+    const ok = my > WY + 6 && my < GY - 6;
+    bx = ok ? Math.max(6, Math.min(W - 6, mx)) : 10 + Math.random() * 100; by = ok ? my : WY + 10 + Math.random() * 30;
+    if (bx < 56 && by > 146) by = 146;
+    px = TIP[0]; py = TIP[1]; sfxCast(); setS('cast', '');
+  } else if (S === 'wait') { S = 'idle'; say('Рано. Подождём ещё'); setTimeout(() => { if (S === 'idle') say('Коснись воды, чтобы забросить'); }, 2000); }
+  else if (S === 'bite') setS('reel', 'Тянем…');
+});
+$('nx').onclick = () => { $('card').hidden = true; S = 'idle'; say('Коснись воды, чтобы забросить'); };
+function openCol() {
+  const gr = $('gr'); gr.innerHTML = '';
+  T.forEach((tp, i) => {
+    const d = document.createElement('div'); d.className = 'cell';
+    if (got[i]) { const f = spr(i), cv = document.createElement('canvas'); cv.width = f.width; cv.height = f.height; cv.className = 'px'; cv.style.width = f.width * 3 + 'px'; cv.style.height = f.height * 3 + 'px'; cv.getContext('2d').drawImage(f, 0, 0); d.appendChild(cv); d.append(tp.n + ' ×' + got[i]); }
+    else { const q = document.createElement('div'); q.className = 'q'; q.textContent = '?'; d.appendChild(q); d.append('???'); }
+    gr.appendChild(d);
+  });
+  $('menu').hidden = true; $('col').hidden = false;
+}
+$('cl').onclick = () => { $('col').hidden = true; };
+const ICONS = {
+  clear: ["...y...", ".y...y.", "..yyy..", "y.yyy.y", "..yyy..", ".y...y.", "...y..."],
+  rain: ["..ccc..", ".ccccc.", "ccccccc", ".......", ".b.b.b.", "b.b.b.b", ".b...b."],
+  fog: [".......", ".ccccc.", ".......", "ccccccc", ".......", ".ccccc.", "......."],
+  snow: ["...w...", ".w.w.w.", "..www..", "wwwwwww", "..www..", ".w.w.w.", "...w..."],
+  storm: ["..ccc..", ".ccccc.", "ccccccc", "...yy..", "..yy...", "...yy..", "..y...."],
+  dawn: ["...y...", ".y.y.y.", "..yyy..", ".yyyyy.", "bbbbbbb", ".b.b.b.", "b.b.b.b"]
+}, HAM = [".......", "mmmmmmm", ".......", "mmmmmmm", ".......", "mmmmmmm", "......."];
+function icon(rows, pal) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 7; const g = cv.getContext('2d');
+  rows.forEach((r, j) => [...r].forEach((ch, i) => { if (pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(i, j, 1, 1); } })); return cv;
+}
+const MUS = ["..mmmmm", "..m...m", "..m...m", "..m...m", "mmm.mmm", "mmm.mmm", "......."];
+const IP = {y: '#ffd86b', c: '#cfd8ff', b: '#6fa8ff', w: '#ffffff', m: '#cfd8ff'};
+const MEN = $('menu');
+function toast(s) { const e = $('toast'); e.textContent = s; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 3200); }
+function saveSet() { try { localStorage.setItem('pond_set', JSON.stringify({bait, two, decor, wear, vol})); } catch (e) {} }
+try {
+  const s = JSON.parse(localStorage.getItem('pond_set')); if (s) { bait = s.bait | 0; two = !!s.two; decor = s.decor || {}; if (s.wear) wear = s.wear; if (s.vol) Object.assign(vol, s.vol); }
+  qd = +localStorage.getItem('pond_qd') || 0; aq = JSON.parse(localStorage.getItem('pond_aq')) || [];
+} catch (e) {}
+const DECOR = [{id: 'lantern', n: 'Фонарик', need: 2}, {id: 'flowers', n: 'Цветы', need: 5}, {id: 'boat', n: 'Кораблик', need: 8}, {id: 'garland', n: 'Гирлянда', need: 12}];
+const REW = [{n: 1, name: 'Бант'}, {n: 2, name: 'Фонарик, синий шарф'}, {n: 3, name: 'Радужный карась, жёлтый шарф'}, {n: 4, name: 'Шапка'}, {n: 5, name: 'Цветы, розовый шарф'}, {n: 6, name: 'Рыба-кот, венок'}, {n: 7, name: 'Зелёный шарф'}, {n: 8, name: 'Кораблик, наушники'}, {n: 12, name: 'Гирлянда'}];
+$('duel').href = 'https://claude.ai/artifact/EaaXKX62r2NNtNtZvYXEXw';
+WK.forEach(k => {
+  const b = document.createElement('button'); b.className = 'ic'; b.setAttribute('aria-label', WN[k]); b.title = WN[k];
+  b.appendChild(icon(ICONS[k], IP)); b.onclick = () => setWeather(k); $('wr').appendChild(b); wbtn[k] = b;
+});
+wbtn[weather].classList.add('on');
+BAITS.forEach((bt, i) => { const b = document.createElement('button'); b.className = 'sm'; b.textContent = bt.n; b.onclick = () => { bait = i; saveSet(); refresh(); }; $('mb').appendChild(b); bt.el = b; });
+const mbtn = document.createElement('button'); mbtn.className = 'ic'; mbtn.setAttribute('aria-label', 'Музыка'); $('wr').appendChild(mbtn);
+function mIcon() { mbtn.innerHTML = ''; mbtn.appendChild(icon(MUS, {m: music ? '#b9a8ff' : '#4b4690'})); mbtn.title = music ? 'Музыка включена' : 'Музыка выключена'; }
+function mkBtn(txt, sel, fn, locked) { const b = document.createElement('button'); b.className = 'sm' + (sel ? ' sel' : ''); b.textContent = txt; if (locked) { b.disabled = true; b.style.opacity = .4; } else b.onclick = fn; return b; }
+let wcat = 'w';
+function refresh() {
+  BAITS.forEach((b, i) => b.el.classList.toggle('sel', i === bait)); $('bd').textContent = BAITS[bait].d;
+  $('bp').textContent = two ? 'Убрать кота' : 'Второй кот'; mIcon();
+  ['music', 'rain', 'nature', 'sfx'].forEach(k => { $('v_' + k).value = Math.round(vol[k] * 100); });
+  const wc = $('wc'); wc.innerHTML = ''; [['w', 'Белый кот'], ['g', 'Серый кот']].forEach(a => wc.appendChild(mkBtn(a[1], wcat === a[0], () => { wcat = a[0]; refresh(); })));
+  const wh = $('wh'); wh.innerHTML = ''; HEADN.forEach(h => wh.appendChild(mkBtn(qd >= h.need ? h.n : h.n + ' (' + h.need + ')', wear[wcat].head === h.id, () => { wear[wcat].head = h.id; buildCats(); saveSet(); refresh(); }, qd < h.need)));
+  const ws = $('wsc'); ws.innerHTML = '';
+  SCARF.forEach((s, i) => { const b = document.createElement('button'); b.className = 'sw' + (wear[wcat].scarf === i ? ' on' : ''); b.style.background = s.c; b.title = s.n + (qd < s.need ? ' (' + s.need + ' задан.)' : ''); if (qd < s.need) { b.disabled = true; b.style.opacity = .3; } else b.onclick = () => { wear[wcat].scarf = i; buildCats(); saveSet(); refresh(); }; ws.appendChild(b); });
+  const md = $('md'); md.innerHTML = '';
+  DECOR.forEach(d => {
+    const b = document.createElement('button'); b.className = 'sm' + (decor[d.id] ? ' sel' : '');
+    if (qd >= d.need) { b.textContent = d.n; b.onclick = () => { decor[d.id] = !decor[d.id]; saveSet(); refresh(); }; }
+    else { b.textContent = d.n + ' (' + d.need + ' задан.)'; b.disabled = true; b.style.opacity = .4; }
+    md.appendChild(b);
+  });
+}
+$('gear').onclick = () => { refresh(); MEN.hidden = false; };
+$('mx').onclick = () => { MEN.hidden = true; };
+mbtn.onclick = () => { music = !music; if (music) startMusic(); else stopMusic(); mIcon(); };
+$('bp').onclick = () => { two = !two; saveSet(); refresh(); if (two) toast('Теперь вдвоём. Рыба клюёт чаще'); };
+$('bc').onclick = openCol;
+
+const QPOOL = [
+  {t: 'Поймай 3 рыбки', k: 'any', n: 3}, {t: 'Поймай 5 рыбок', k: 'any', n: 5},
+  {t: 'Поймай рыбку в дождь', k: 'w', w: 'rain', n: 1}, {t: 'Поймай 2 рыбки в тумане', k: 'w', w: 'fog', n: 2},
+  {t: 'Поймай рыбку в снегопад', k: 'w', w: 'snow', n: 1}, {t: 'Поймай рыбку на рассвете', k: 'w', w: 'dawn', n: 1},
+  {t: 'Поймай рыбку в грозу', k: 'w', w: 'storm', n: 1}, {t: 'Поймай редкую находку', k: 'rare', n: 1},
+  {t: 'Поймай любой предмет', k: 'item', n: 1}, {t: 'Поймай новую рыбку', k: 'new', n: 1}
+];
+let Q = null;
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let z = Math.imul(a ^ a >>> 15, 1 | a); z = z + Math.imul(z ^ z >>> 7, 61 | z) ^ z; return ((z ^ z >>> 14) >>> 0) / 4294967296; }; }
+function saveQ() { try { localStorage.setItem('pond_q', JSON.stringify(Q)); } catch (e) {} }
+function loadQ() {
+  const d = new Date().toISOString().slice(0, 10);
+  try { Q = JSON.parse(localStorage.getItem('pond_q')); } catch (e) { Q = null; }
+  if (!Q || Q.d !== d) {
+    const r = mulberry([...d].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7)), ids = [];
+    while (ids.length < 3) { const i = r() * QPOOL.length | 0; if (!ids.includes(i)) ids.push(i); }
+    Q = {d, ids, p: [0, 0, 0]}; saveQ();
+  }
+}
+function questsOnCatch(idx, isNew) {
+  loadQ(); let gain = 0; const f = T[idx];
+  Q.ids.forEach((qi, k) => {
+    const q = QPOOL[qi]; if (Q.p[k] >= q.n) return;
+    if (q.k === 'any' || (q.k === 'w' && weather === q.w) || (q.k === 'rare' && f.w <= 3) || (q.k === 'item' && f.item) || (q.k === 'new' && isNew)) { Q.p[k]++; if (Q.p[k] >= q.n) gain++; }
+  });
+  saveQ();
+  if (gain) {
+    const was = qd; qd += gain; try { localStorage.setItem('pond_qd', qd); } catch (e) {}
+    const rw = REW.filter(r => r.n > was && r.n <= qd);
+    DECOR.forEach(d => { if (was < d.need && qd >= d.need) decor[d.id] = true; }); saveSet();
+    toast('Задание выполнено!' + (rw.length ? ' Открыто: ' + rw.map(r => r.name).join(', ') : ''));
+  }
+}
+$('mo3').onclick = () => {
+  loadQ(); const l = $('ql'); l.innerHTML = '';
+  Q.ids.forEach((qi, k) => { const q = QPOOL[qi], d = document.createElement('div'); d.className = 'qi'; d.innerHTML = '<b>' + (Q.p[k] >= q.n ? '✓ ' : '') + q.t + '</b><br><i>' + Math.min(Q.p[k], q.n) + ' из ' + q.n + '</i>'; l.appendChild(d); });
+  const r = document.createElement('div'); r.className = 'qi'; r.innerHTML = '<b>Награды</b> (выполнено заданий: ' + qd + ')<br>' + REW.map(x => '<i>' + (qd >= x.n ? '✓ ' : x.n + ' · ') + x.name + '</i>').join('<br>'); l.appendChild(r);
+  MEN.hidden = true; $('qs').hidden = false;
+};
+$('qk').onclick = () => { $('qs').hidden = true; MEN.hidden = false; };
+
+let aqf = [], aqRaf = 0;
+function saveAq() { try { localStorage.setItem('pond_aq', JSON.stringify(aq)); } catch (e) {} }
+$('aqb').onclick = () => { if (aq.length >= 12) aq.shift(); aq.push(pick); saveAq(); $('aqb').disabled = true; $('aqb').textContent = 'В аквариуме'; };
+const ITEMS = ['Старый сапог', 'Упавшая звезда', 'Золотой ключик', 'Меч из озера', 'Жемчужина русалочки', 'Бутылка с письмом', 'Нептунов трезубец', 'Старая карта', 'Небесный улов'], SLOW = ['Лунная медуза', 'Крошечный кракен', 'Ктулху-малёк', 'Наутилус'];
+let aqSel = null;
+function aqLoop() {
+  const g = $('aqc').getContext('2d'), tt = performance.now() / 1000;
+  g.fillStyle = '#16409a'; g.fillRect(0, 0, 120, 90); g.fillStyle = '#1b4faf'; g.fillRect(0, 30, 120, 30); g.fillStyle = '#e8c88a'; g.fillRect(0, 80, 120, 10);
+  for (let i = 8; i < 120; i += 24) { g.fillStyle = '#2fbf6a'; for (let k = 0; k < 14; k += 2) g.fillRect(i + Math.round(Math.sin(tt * 2 + k * .5 + i) * 1.5), 80 - k, 2, 2); }
+  for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect((i * 21 + 10) % 120, 80 - ((tt * 14 + i * 17) % 76), 1, 1); }
+  aqf.forEach(f => {
+    const sp = spr(f.i); f.bw = sp.width; f.bh = sp.height;
+    if (f.kind === 'item') { f.bx = Math.round(f.x - sp.width / 2); f.by = 84 - sp.height; g.drawImage(sp, f.bx, f.by); return; }
+    if (f.kind === 'slow') { f.bx = Math.round(f.x + Math.sin(tt * .2 + f.ph) * 3 - sp.width / 2); f.by = Math.round(f.y + Math.sin(tt * .5 + f.ph) * 16); g.drawImage(sp, f.bx, f.by); return; }
+    f.x += f.vx; if (f.x < 10 || f.x > 110) f.vx *= -1;
+    f.by = Math.round(f.y + Math.sin(tt * 2 + f.ph) * 3); f.bx = Math.round(f.x) - Math.round(sp.width / 2);
+    g.save(); g.translate(Math.round(f.x), f.by); if (f.vx > 0) g.scale(-1, 1); g.drawImage(sp, -Math.round(sp.width / 2), 0); g.restore();
+  });
+  if (aqSel && aqf.includes(aqSel)) { const s = aqSel; g.fillStyle = '#ffd86b'; g.fillRect(s.bx - 2, s.by - 2, s.bw + 4, 1); g.fillRect(s.bx - 2, s.by + s.bh + 1, s.bw + 4, 1); g.fillRect(s.bx - 2, s.by - 2, 1, s.bh + 4); g.fillRect(s.bx + s.bw + 1, s.by - 2, 1, s.bh + 4); }
+  aqRaf = requestAnimationFrame(aqLoop);
+}
+function aqInfo() { $('aqn').textContent = aqSel ? T[aqSel.i].n : aq.length ? aq.length + ' из 12. Тапни по рыбке или предмету, чтобы убрать' : 'Пока пусто. Пойманных рыбок можно выпустить сюда'; $('aqd').disabled = !aqSel; }
+$('mo2').onclick = () => {
+  const cnt = aq.filter(i => ITEMS.includes(T[i].n)).length; let k = 0;
+  aqf = aq.map(i => {
+    const n = T[i].n;
+    if (ITEMS.includes(n)) return {i, kind: 'item', x: 12 + (k++ + .5) * (96 / Math.max(1, cnt))};
+    if (SLOW.includes(n)) return {i, kind: 'slow', x: 16 + Math.random() * 88, y: 28 + Math.random() * 16, ph: Math.random() * 6};
+    return {i, kind: 'fish', x: 14 + Math.random() * 92, y: 12 + Math.random() * 50, vx: (Math.random() < .5 ? -1 : 1) * (.12 + Math.random() * .2), ph: Math.random() * 6};
+  });
+  aqf.forEach((f, ai) => { f.ai = ai; }); aqSel = null;
+  aqInfo(); MEN.hidden = true; $('aq').hidden = false; cancelAnimationFrame(aqRaf); aqLoop();
+};
+$('aqx').onclick = () => { aq = []; aqf = []; aqSel = null; saveAq(); aqInfo(); };
+$('aqc').onclick = e => {
+  const r = $('aqc').getBoundingClientRect(), px = (e.clientX - r.left) * 120 / r.width, py = (e.clientY - r.top) * 90 / r.height;
+  let best = null, bd = 1e9;
+  aqf.forEach(f => { if (px >= f.bx - 4 && px <= f.bx + f.bw + 4 && py >= f.by - 4 && py <= f.by + f.bh + 4) { const d = Math.hypot(px - (f.bx + f.bw / 2), py - (f.by + f.bh / 2)); if (d < bd) { bd = d; best = f; } } });
+  aqSel = best && best !== aqSel ? best : null; aqInfo();
+};
+$('aqd').onclick = () => {
+  if (!aqSel) return; const sel = aqSel, ai = sel.ai; aq.splice(ai, 1); aqf = aqf.filter(f => f !== sel); aqf.forEach(f => { if (f.ai > ai) f.ai--; });
+  const its = aqf.filter(f => f.kind === 'item'); its.forEach((f, k) => { f.x = 12 + (k + .5) * (96 / Math.max(1, its.length)); });
+  aqSel = null; saveAq(); aqInfo();
+};
+$('aqk').onclick = () => { cancelAnimationFrame(aqRaf); $('aq').hidden = true; MEN.hidden = false; };
+
+// ---------- фазы луны и сезоны ----------
+const LUN = 29.530588853, NEW0 = Date.UTC(2000, 0, 6, 18, 14);
+const PHASE = (((Date.now() - NEW0) / 86400000) % LUN + LUN) % LUN / LUN, MOONLIT = (1 - Math.cos(2 * Math.PI * PHASE)) / 2;
+const MOONFISH = ['Лунная рыбка', 'Лунная медуза', 'Рыба-луна'];
+function moonName() { const p = PHASE; return p < .03 || p > .97 ? 'Новолуние' : p < .22 ? 'Растущий серп' : p < .28 ? 'Первая четверть' : p < .47 ? 'Растущая луна' : p < .53 ? 'Полнолуние' : p < .72 ? 'Убывающая луна' : p < .78 ? 'Последняя четверть' : 'Убывающий серп'; }
+function drawMoon() {
+  const th = 2 * Math.PI * PHASE, R = 9, cx = 96, cy = 30;
+  for (let dy = -R; dy <= R; dy++) {
+    const hw = Math.sqrt(R * R - dy * dy);
+    for (let dx = -R; dx <= R; dx++) {
+      if (dx * dx + dy * dy > R * R) continue;
+      const xn = hw ? dx / hw : 0, lit = th < Math.PI ? xn > Math.cos(th) : xn < -Math.cos(th);
+      x.fillStyle = lit ? '#fff3c4' : '#242452'; x.fillRect(cx + dx, cy + dy, 1, 1);
+    }
+  }
+}
+function pickWeather() {
+  const WS = {clear: 3, rain: 2, fog: 2, snow: 1.5, storm: 1, dawn: 1.5}, ks = WK.filter(k => k !== weather); let tot = 0; ks.forEach(k => tot += WS[k]); let r = Math.random() * tot;
+  for (const k of ks) { r -= WS[k]; if (r <= 0) return k; }
+  return ks[0];
+}
+// ---------- ночные гости ----------
+const OWL = ["k......k", "kbbbbbbk", "bwwbbwwb", "bwkbbkwb", "bbbyybbb", "bbwwwwbb", ".bwwwwb.", "..y..y.."], OWLB = OWL.map((r, i) => i === 3 ? "bkkbbkkb" : r), OP = {k: '#12102b', b: '#8a6a4a', w: '#f3e9d0', y: '#ffb52e'};
+const FROG = [".gg.gg.", "gwkgwkg", "ggggggg", ".ggggg.", "g.....g"], FP = {g: '#4fbf6a', w: '#fff', k: '#12102b'};
+const BATS = [["kk.kk", ".kkk.", "..k.."], ["..k..", ".kkk.", "kk.kk"]];
+const PADS = [[70, WY + 40], [88, WY + 32], [104, WY + 42]];
+function sprite(rows, ox, oy, pal) { rows.forEach((r, j) => [...r].forEach((ch, i) => { if (pal[ch]) { x.fillStyle = pal[ch]; x.fillRect(ox + i, oy + j, 1, 1); } })); }
+function guestsDraw(now) {
+  if (now > nextGuest && guests.length < 2) {
+    const ok = [];
+    if (['clear', 'fog', 'snow'].includes(weather)) ok.push('owl');
+    if (['rain', 'clear', 'dawn'].includes(weather)) ok.push('frog');
+    if (weather === 'clear') ok.push('bat');
+    if (weather === 'dawn') ok.push('bird');
+    if (ok.length) {
+      const k = ok[Math.random() * ok.length | 0];
+      guests.push({k, t0: now, dur: k === 'owl' ? 12000 : k === 'frog' ? 10000 : 7000, pad: Math.random() * 3 | 0, y: 28 + Math.random() * 30});
+      if (k === 'owl') sfxOwl(); if (k === 'frog') sfxFrog(); if (k === 'bird') sfxBird();
+    }
+    nextGuest = now + 25000 + Math.random() * 30000;
+  }
+  const gn = guests.length; guests = guests.filter(g => now - g.t0 < g.dur);
+  if (guests.length < gn && !gift && Math.random() < .6) gift = {x: 72 + (Math.random() * 38 | 0)};
+  guests.forEach(g => {
+    const u = (now - g.t0) / g.dur;
+    if (g.k === 'owl') {
+      x.fillStyle = '#4a3a2a'; x.fillRect(88, WY + 30, 4, 18); x.fillStyle = '#3a5db0'; x.fillRect(84, WY + 48, 12, 1); sprite(now % 3000 < 180 ? OWLB : OWL, 86, WY + 22, OP);
+      if (!g.h && u > .5) { g.h = 1; sfxOwl(); }
+    } else if (g.k === 'frog') {
+      const from = PADS[g.pad], to = PADS[(g.pad + 1) % 3], j = u > .5 && u < .58 ? (u - .5) / .08 : u >= .58 ? 1 : 0;
+      const px = from[0] + (to[0] - from[0]) * j, py = from[1] + (to[1] - from[1]) * j - Math.sin(j * Math.PI) * 8;
+      PADS.forEach(p => { x.fillStyle = '#2fbf6a'; x.fillRect(p[0] - 4, p[1] + 3, 11, 2); });
+      sprite(FROG, px | 0, py | 0, FP);
+      if (u > .5 && !g.h) { g.h = 1; sfxFrog(); ripple(to[0] + 3, to[1] + 4); }
+    } else if (g.k === 'bat') {
+      const bx = -8 + u * (W + 16);
+      [0, 1].forEach(i => sprite(BATS[(((now / 120) | 0) + i) % 2], (bx - i * 12) | 0, (g.y + Math.sin(u * 9 + i) * 5) | 0, {k: '#7a6bb0'}));
+    } else if (g.k === 'bird') {
+      const bx = W + 8 - u * (W + 16);
+      sprite(BATS[((now / 100) | 0) % 2], bx | 0, (g.y + Math.sin(u * 7) * 4) | 0, {k: '#ffd86b'});
+    }
+  });
+}
+function sfxOwl() { if (!music) return; const n = ac.currentTime; tone(260, n, .5, .05, 'sine', bus.nature); tone(220, n + .45, .7, .05, 'sine', bus.nature); }
+function sfxFrog() { if (!music) return; const n = ac.currentTime; [0, .14, .28].forEach(d => tone(150 + d * 80, n + d, .1, .05, 'square', bus.nature)); }
+function sfxCricket() { if (!music) return; const n = ac.currentTime; [0, .09, .18].forEach(d => tone(4300, n + d, .05, .012, 'sine', bus.nature)); }
+function sfxBird() { if (!music) return; const n = ac.currentTime; tone(2200, n, .12, .03, 'sine', bus.nature); tone(2800, n + .14, .12, .03, 'sine', bus.nature); }
+function sfxSecret() { if (!music) return; const n = ac.currentTime; [659.25, 880, 1318.5].forEach((f, i) => tone(f, n + i * .25, 1.2, .05, 'sine', bus.sfx)); }
+setInterval(() => { if (!music || document.hidden) return; if ((weather === 'clear' || weather === 'fog') && Math.random() < .6) sfxCricket(); if (weather === 'dawn' && Math.random() < .5) sfxBird(); }, 2600);
+// ---------- секретная звезда ----------
+const SEC = {x: 24, y: 38}, secVis = () => weather === 'clear' || weather === 'fog' || weather === 'snow';
+function secDraw(now) {
+  if (!secVis()) return;
+  x.fillStyle = '#ffffff'; x.fillRect(SEC.x, SEC.y, 2, 2);
+  if (starBoost > now || t % 200 < 24) { x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(SEC.x - 2, SEC.y, 1, 2); x.fillRect(SEC.x + 3, SEC.y, 1, 2); x.fillRect(SEC.x, SEC.y - 2, 2, 1); x.fillRect(SEC.x, SEC.y + 3, 2, 1); }
+}
+let typeT = 0, fadeT = 0;
+function secretTap() {
+  const now = performance.now(); secTaps = now - secT < 1600 ? secTaps + 1 : 1; secT = now; starBoost = now + 400;
+  if (secTaps >= 3) { secTaps = 0; starBoost = now + 3500; if (!ss) ss = {x: 4, y: 12, vx: 34, vy: 17, l: 3.4}; sfxSecret(); showSecret('А звёзды все принадлежат богам..'); }
+}
+function showSecret(s) {
+  clearInterval(typeT); clearTimeout(fadeT); const el = $('sxt'); el.textContent = ''; let i = 0;
+  $('sx').hidden = false; $('sx').style.opacity = 1;
+  typeT = setInterval(() => { el.textContent = s.slice(0, ++i); if (i >= s.length) clearInterval(typeT); }, 70);
+  fadeT = setTimeout(() => { $('sx').style.opacity = 0; setTimeout(() => { $('sx').hidden = true; }, 1500); }, 5000 + s.length * 70);
+}
+// ---------- сияние, светлячки, подарки, звёзды, дневник ----------
+const WNAME = {clear: 'ясно', rain: 'дождь', fog: 'туман', snow: 'снег', storm: 'гроза', dawn: 'рассвет'};
+const CON = [[34, 14], [48, 22], [60, 16], [72, 26], [84, 18], [66, 38], [50, 40], [40, 32], [58, 30], [78, 42], [28, 26], [80, 32]];
+let lastTouch = performance.now(), kiss = 0, kiss2 = 0, kissAt = [], petN = 0, lastPet = 0, snug = 0, hearts2 = -1, noJar = false, aurora = 0, nextAur = performance.now() + 40000, jar = 0, gift = null, diary = [];
+try { jar = +localStorage.getItem('pond_jar') || 0; diary = JSON.parse(localStorage.getItem('pond_dl')) || []; } catch (e) {}
+const HP2 = [[1,0],[3,0],[0,1],[1,1],[2,1],[3,1],[4,1],[1,2],[2,2],[3,2],[2,3]];
+addEventListener('pointerdown', () => { lastTouch = performance.now(); }, true);
+const KISSH = ["..kk.kk...", ".kwwkwwk..", ".kwwwwwwk.", "kwwwwwwwwk", "kwwwwkkwwk", "kwwwwwwwwp", ".kwwwwwwwk", "..kkkkkkk."];
+const NAPC = ["..........kk...kk.", "....kkkkkkwwkkkwwk", "..kwwwwwwkwwwwwwwk", ".kwwwwwwwkwkkwkkwk", "kwwwwwwwwkbbwpwbbk", "kwwwwwwww.kwwwwwk.", "kwllllwww..kkkkk..", ".kwwwwwwk.........", "..kkkkkkk........."];
+const HPAL = {k: '#0d0818', w: '#6a6580', p: '#ff8fb1'};
+function mkSprite(rows, pal) { const c2 = document.createElement('canvas'); c2.width = rows[0].length; c2.height = rows.length; const g = c2.getContext('2d'); rows.forEach((r, j) => [...r].forEach((ch, i) => { if (pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(i, j, 1, 1); } })); return c2; }
+const kissHead = mkSprite(KISSH, HPAL), napCurl = mkSprite(NAPC, Object.assign({l: '#8b86a3', b: '#ff9bb8'}, HPAL));
+function headless(src) { const c2 = document.createElement('canvas'); c2.width = 22; c2.height = 17; const g = c2.getContext('2d'); g.drawImage(src, 0, 0); g.clearRect(0, 0, 22, 7); return c2; }
+const LIPK = ["..kk..kk....", ".kwwk.kwwk..", ".kwwwwwwwwk.", "kwwwwwwwwwwk", "kwwwwwwkkwwk", "kwwbbwwwwwwp", ".kwwwwwwwwk.", "..kkkkkkkk.."];
+function flipSp(c) { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; const g = o.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return o; }
+const kissHeadG = mkSprite(LIPK, {k: '#0d0818', w: '#6a6580', p: '#ff8fb1', b: '#ff9bb8'}), kissHeadW = flipSp(mkSprite(LIPK, {k: '#1a1230', w: '#fbf5ff', p: '#ff8fb1', b: '#ffb3c7'}));
+const WHF = [".kk......kk.", "kwwk....kwwk", "kwwkkkkkkwwk", "kwwwwwwwwwwk", "kwwkkwwkkwwk", "kbbwwppwwbbk", ".kwwwwwwwwk.", "..kkkkkkkk.."];
+const whiteFront = mkSprite(WHF, {k: '#1a1230', w: '#fbf5ff', p: '#ff8fb1', b: '#ffb3c7'});
+const POSEDATA = {"cheek": [".9k3.6k2.3k2.7k3.7", ".9g3k.4kg2k.2w2k2.4k2w2.7", ".8kg4k5g3.kw2k7w3k.6", ".7kg13kw14k.5", ".7kg13kw14k.5", ".7kg13kw14k.5", ".7kg11kg2w14k.5", ".7kg10p2gkw14k.5", ".8kg12k2w11k2.6", ".8kG11k.2kR10k.7", ".k4.kg14k2w12k.k4.", "k2g2k.kg14k2w12k.kw2k2", "kg2k.k2g14k2w12k4w2k", "kg2k3g15kw14k3w2k", ".kg2k2g15kw14k2w2k2", ".k2g3kg14kw14kw2k2.", ".2k38.2"], "lips": [".9k2.7k3.3k2.6k4.8", ".8kg2k4.2k2gk.3w2k.4k3w2.8", ".8kg4k5g3k3w3k5w4k.7", ".7kg14kw14k.6", ".7kg12kgkw14k.6", ".7kg12kgkwk2w11k.6", ".7kg14kw14k.6", ".7k2g10p2k2w13k2.6", ".8kg12k3w11pk.7", ".8kG11k.2kR11k.8", ".kg2k.kg14k2w13k.2k4.", "kg3k.kg14k2w13k.2kw2k2", "kg2k4g15kw14k.k2w2k", "k2g2k2g16kw14k3w3k", ".kg2k3g15kw14k2w3k2", ".k2g3kg15kw14kw3k2.", ".2k40.2"]};
+const SLEEPG = [".9k3.8k2.2", ".9g3k.6kg2.2", ".8kg4k6g3k.", ".k4.k3g13k2", ".kg2k3gkg14k", "k2g2k2g6k3g2k3g3k", ".kg3kg5kg9k3", ".2k22"];
+const PO = {cheek: -21, lips: -21, sleep: -22};
+let POSES = {};
+function buildPoses() {
+  const pal = {k: '#120a22', g: '#6a6580', w: '#fbf5ff', p: '#ff8fb1', G: SCARF[wear.g.scarf].c, R: SCARF[wear.w.scarf].c};
+  const dec = r => r.replace(/(\D)(\d*)/g, (m, c, k) => c.repeat(+k || 1));
+  for (const n in POSEDATA) POSES[n] = mkSprite(POSEDATA[n].map(dec), pal);
+  POSES.sleepG = mkSprite(SLEEPG.map(dec), pal);
+}
+buildPoses(); window.posesReady = true;
+function startKiss2() { kiss2 = performance.now() + 3200; lastTouch = performance.now(); }
+function startKiss() { kiss = performance.now() + 2800; }
+function petCats() { const n = performance.now(); petN = n - lastPet < 2500 ? petN + 1 : 1; lastPet = n; if (two && petN >= 8) { petN = 0; startKiss2(); return; } if (two && petN === 4) { startKiss(); return; } snug = n + 2500; heart = 0; if (two) hearts2 = 0; toast(two ? 'Мур-р-р... коты прижались друг к другу' : 'Мур-р-р'); }
+function catsExtra(dz, cy0) {
+  const now = performance.now();
+  
+  const gx = two ? CX - 10 : CX + 7;
+  if (hearts2 >= 0 && hearts2 < 110) { x.fillStyle = '#ff8fb1'; const hy = CY - 6 - hearts2 / 5 | 0; HP2.forEach(p => x.fillRect(gx + p[0], hy + p[1], 1, 1)); hearts2++; }
+  if (dz) for (let k = 0; k < 2; k++) {
+    const ph = (t / 90 + k * .5) % 1, zx = gx + 3 + k * 3 + ph * 4 | 0, zy = CY + 4 - ph * 14 | 0;
+    x.globalAlpha = 1 - ph; x.fillStyle = '#d9d2ff'; x.fillRect(zx, zy, 3, 1); x.fillRect(zx + 1, zy + 1, 1, 1); x.fillRect(zx, zy + 2, 3, 1); x.globalAlpha = 1;
+  }
+  if (kiss2 > now && two) { const age = 3200 - (kiss2 - now); x.globalAlpha = Math.min(1, (kiss2 - now) / 600); x.fillStyle = '#ff6b9a'; const hy = CY - 11 - age / 300 | 0; HP2.forEach(p => x.fillRect(CX - 4 + p[0] * 2, hy + p[1] * 2, 2, 2)); x.fillStyle = '#ff8fb1'; HP2.forEach(p => { x.fillRect(CX - 12 + p[0], hy + 6 + p[1] | 0, 1, 1); x.fillRect(CX + 10 + p[0], hy + 3 + p[1] | 0, 1, 1); }); x.globalAlpha = 1; }
+  if (kiss > now && two) { const age = 2800 - (kiss - now); x.globalAlpha = Math.min(1, (kiss - now) / 600); x.fillStyle = '#ff6b9a'; const hy = CY - 11 - age / 300 | 0; HP2.forEach(p => x.fillRect(CX - 4 + p[0] * 2, hy + p[1] * 2, 2, 2)); x.globalAlpha = 1; }
+  if (two && S === 'bite') { x.fillStyle = '#ffd86b'; x.fillRect(gx + 4, CY - 8, 1, 3); x.fillRect(gx + 4, CY - 4, 1, 1); }
+  catsDress(dz, cy0);
+}
+let holOv = 0, hpart = [], fw = [], nextFw = 0, shotCv = null, frameN = 0;
+const HNAME = ['авто', 'Новый год', '14 февраля', '8 марта', 'Хэллоуин', 'без праздника'];
+const HPALX = {r: '#e04545', w: '#ffffff', p: '#ff6b9a', y: '#ffd84a', o: '#ff9a3c', u: '#6b3fa0'};
+const HATS = {
+  ny: mkSprite(['.......ww', '....rrrrw', '..rrrrrr.', '.rrrrrrr.', 'wwwwwwwww'], HPALX),
+  val: mkSprite(['..pp.pp..', '.ppppppp.', '.ppppppp.', '..ppppp..', '...ppp...'], HPALX),
+  mar: mkSprite(['..y...y..', '.yyy.yyy.', '..yyoyy..', '.yyy.yyy.', '..y...y..'], HPALX),
+  hal: mkSprite(['....u....', '...uuu...', '..uuuuu..', '...ooo...', 'uuuuuuuuu'], HPALX)
+};
+function holiday() {
+  if (holOv) return ['', 'ny', 'val', 'mar', 'hal', ''][holOv];
+  const d = new Date(), m = d.getMonth() + 1, k = d.getDate();
+  if ((m === 12 && k >= 25) || (m === 1 && k <= 8)) return 'ny';
+  if (m === 2 && k === 14) return 'val';
+  if (m === 3 && k === 8) return 'mar';
+  if ((m === 10 && k >= 28) || (m === 11 && k === 1)) return 'hal';
+  return '';
+}
+function holidayDraw(now) {
+  const h = holiday(); if (!h) { hpart = []; fw = []; return; }
+  if (h === 'ny' && weather !== 'rain' && weather !== 'storm') {
+    if (now > nextFw) { nextFw = now + 4000 + Math.random() * 4000; const cx = 15 + Math.random() * 90, cy = 20 + Math.random() * 50, col = ['#ff8fb1', '#ffd86b', '#8fe0ff', '#b9ff8f'][Math.random() * 4 | 0]; for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; fw.push({x: cx, y: cy, vx: Math.cos(a) * .6, vy: Math.sin(a) * .6, l: 60, c: col}); } }
+    fw = fw.filter(p => p.l > 0);
+    fw.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .012; p.vx *= .985; p.l--; x.globalAlpha = Math.min(1, p.l / 25); x.fillStyle = p.c; x.fillRect(p.x | 0, p.y | 0, 1, 1); });
+    x.globalAlpha = 1;
+  }
+  if (hpart.length < 36 && Math.random() < .25) {
+    const r = Math.random(), px = Math.random() * W;
+    if (h === 'ny') hpart.push({x: px, y: 0, vy: .15 + r * .2, c: '#ffffff', s: 1, p: r * 6});
+    else if (h === 'val') hpart.push({x: px, y: GY - 6, vy: -(.15 + r * .15), c: '#ff8fb1', k: 'h', p: r * 6});
+    else if (h === 'mar') hpart.push({x: px, y: 0, vy: .12 + r * .15, c: r < .5 ? '#ff9bc0' : '#ffd84a', s: 2, p: r * 6});
+    else hpart.push(r < .15 ? {x: -6, y: 40 + r * 300, vy: 0, vx: .4, k: 'b', p: 0} : {x: px, y: 0, vy: .12 + r * .15, c: r < .6 ? '#ff9a3c' : '#c2571a', s: 2, p: r * 6});
+  }
+  hpart = hpart.filter(p => p.y < GY && p.y > -8 && p.x < W + 8);
+  hpart.forEach(p => {
+    p.y += p.vy; p.x += p.vx || Math.sin(t / 30 + p.p) * .12;
+    if (p.k === 'h') { x.fillStyle = p.c; HP2.forEach(q => x.fillRect(p.x + q[0] | 0, p.y + q[1] | 0, 1, 1)); }
+    else if (p.k === 'b') { const f = (t / 6 | 0) % 2, bx = p.x | 0, by = p.y + Math.sin(t / 15) * 3 | 0; x.fillStyle = '#120a22'; x.fillRect(bx + 2, by, 1, 2); x.fillRect(bx, by + 1, 5, 1); x.fillRect(bx, by + (f ? 0 : 2), 1, 1); x.fillRect(bx + 4, by + (f ? 0 : 2), 1, 1); }
+    else { x.fillStyle = p.c; x.fillRect(p.x | 0, p.y | 0, p.s, p.s); }
+  });
+}
+function drawLeaf(cx, y0) {
+  const hw = [5, 8, 10, 10, 8, 5];
+  x.fillStyle = '#143d24'; x.fillRect(cx - hw[0], y0 - 1, hw[0] * 2 + 1, 1); x.fillRect(cx - hw[5], y0 + 6, hw[5] * 2 + 1, 1);
+  hw.forEach((w, r) => { x.fillStyle = '#143d24'; x.fillRect(cx - w - 1, y0 + r, w * 2 + 3, 1); x.fillStyle = r < 2 ? '#7fd28a' : '#3f9b58'; x.fillRect(cx - w, y0 + r, w * 2 + 1, 1); });
+  x.fillStyle = '#b9ecc2'; x.fillRect(cx, y0 + 1, 1, 5); x.fillStyle = '#7a4a22'; x.fillRect(cx, y0 + 7, 1, 3);
+}
+function catsDress(dz, cy0) {
+  const now = performance.now(), pose = two ? (kiss2 > now ? 'lips' : kiss > now ? 'cheek' : dz ? 'sleep' : '') : '';
+  const rain = weather === 'rain' || weather === 'storm', ln = !pose && (snug > now || rain) ? 2 : 0;
+  if (rain) drawLeaf(two ? CX + 2 : CX + 8, cy0 - 12);
+  const h = holiday(); if (!h) return;
+  if (two) x.drawImage(HATS[h], pose === 'sleep' ? CX - 10 : pose ? CX - 11 : CX - 9 + ln, pose === 'sleep' ? cy0 + 6 : cy0 - 3);
+  x.drawImage(HATS[h], pose && pose !== 'sleep' ? CX + 3 : CX + 4, cy0 - 3);
+}
+const FRAMES = [{n: 'Как раньше', bg: '#fbf5ff', ink: '#12102b', d: ''}, {n: 'Классика', bg: '#fbf5ff', ink: '#12102b', d: '#ff8fb1'}, {n: 'Розовая', bg: '#ffd6e8', ink: '#7a2e57', d: '#ff8fb1'}, {n: 'Ночная', bg: '#12102b', ink: '#fbf5ff', d: '#ffd86b'}, {n: 'Мятная', bg: '#d8f5e4', ink: '#1d4d2b', d: '#6fcf97'}];
+function renderPhoto() {
+  const F = FRAMES[frameN], S = 3, w = W * S, h = H * S, pad = F.d ? 24 : 20, cap = 74, cv = document.createElement('canvas'); cv.width = w + pad * 2; cv.height = h + pad + cap;
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = F.bg; g.fillRect(0, 0, cv.width, cv.height);
+  if (F.d) { g.fillStyle = F.d; for (let i = 0; i < cv.width; i += 12) { g.fillRect(i, 4, 6, 6); g.fillRect(i, cv.height - 10, 6, 6); } for (let j = 0; j < cv.height; j += 12) { g.fillRect(4, j, 6, 6); g.fillRect(cv.width - 10, j, 6, 6); } }
+  g.drawImage(shotCv, pad, pad, w, h);
+  g.fillStyle = F.ink; g.font = '14px "Press Start 2P", monospace'; g.fillText(new Date().toLocaleDateString('ru-RU'), pad, h + pad + 30);
+  g.font = '10px "Press Start 2P", monospace'; g.fillText(WN[weather] + '. ' + moonName(), pad, h + pad + 56);
+  $('phimg').src = cv.toDataURL('image/png');
+}
+$('phf').onclick = () => { frameN = (frameN + 1) % FRAMES.length; renderPhoto(); toast('Рамка: ' + FRAMES[frameN].n); };
+$('mo6').onclick = () => { holOv = (holOv + 1) % HNAME.length; toast('Праздник: ' + HNAME[holOv]); };
+function favN() { const d = new Date(); return (d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate()) % T.length; }
+function logCatch() {
+  const fav = pick === favN();
+  diary.unshift(T[pick].n + ' · ' + WNAME[weather] + ' · ' + moonName() + (fav ? ' · любимая рыбка котов' : '')); diary = diary.slice(0, 30);
+  try { localStorage.setItem('pond_dl', JSON.stringify(diary)); } catch (e) {}
+  if (fav) { heart = 0; toast('Коты в восторге! Это их любимая рыбка'); }
+}
+function takeGift() {
+  if (aq.length >= 12) { toast('Аквариум полон. Убери кого-нибудь в меню: Аквариум'); return; }
+  const its = T.map((tp, i) => i).filter(i => ITEMS.includes(T[i].n)), i = its[Math.random() * its.length | 0];
+  aq.push(i); saveAq(); gift = null; toast('Гость оставил подарок. Он уже в аквариуме: ' + T[i].n);
+}
+function tapExtras(mx, my) {
+  if (gift && Math.abs(mx - gift.x - 1) < 9 && my > GY - 4 && my < GY + 14) { takeGift(); return true; }
+  const k = flies.findIndex(f => !(f.hide > performance.now()) && (weather === 'clear' || weather === 'fog') && ((t / 25 + f.p) | 0) % 4 && Math.hypot(f.x + 1 - mx, f.y + 1 - my) < 8);
+  if (k >= 0) { flies[k].hide = performance.now() + 8000; jar++; try { localStorage.setItem('pond_jar', jar); } catch (e) {} toast('Светлячок в банке: ' + jar); return true; }
+  if (mx > (two ? CX - 17 : CX) && mx < CX + 22 && my > CY - 2 && my < GY + 5) { petCats(); return true; }
+  return false;
+}
+function extrasDraw(now) {
+  holidayDraw(now);
+  if (two && kissAt.length && now > kissAt[0]) { kissAt.shift(); if (aurora > now) startKiss2(); }
+  if (weather === 'clear' || weather === 'fog' || weather === 'snow') for (let i = 0; i < Math.min(qd, CON.length); i++) {
+    const p = CON[i]; x.fillStyle = 'rgba(255,243,196,.9)'; x.fillRect(p[0], p[1], 2, 2);
+    if (i) line(CON[i - 1][0] + 1, CON[i - 1][1] + 1, p[0] + 1, p[1] + 1, 'rgba(255,243,196,.25)');
+  }
+  if (now > nextAur) { nextAur = now + 90000 + Math.random() * 90000; if (weather === 'clear') { aurora = now + 25000; kissAt = [now + 5000, now + 17000]; wish = true; toast('Над водой северное сияние! Следующая находка будет особенной'); } }
+  if (aurora > now && weather === 'clear') {
+    const a = Math.min(1, (aurora - now) / 3000, (now - aurora + 25000) / 3000);
+    for (let i = 0; i < W; i += 3) { const y0 = 6 + Math.sin(i / 14 + t / 60) * 4, h = 14 + Math.sin(i / 9 + t / 40) * 6; x.fillStyle = 'rgba(80,255,180,' + .14 * a + ')'; x.fillRect(i, y0, 3, h); x.fillStyle = 'rgba(180,120,255,' + .1 * a + ')'; x.fillRect(i, y0 + h, 3, 8); }
+  }
+      const jx = noJar ? -50 : 5, jy = 8;
+  x.fillStyle = 'rgba(200,230,255,.5)'; x.fillRect(jx, jy, 6, 8); x.fillStyle = '#6a7a9a'; x.fillRect(jx, jy - 1, 6, 1);
+  if (jar) { x.fillStyle = 'rgba(232,255,122,' + (.08 + .04 * Math.sin(t / 15)) + ')'; x.fillRect(jx - 4, jy - 4, 14, 16); for (let i = 0; i < Math.min(jar, 5); i++) { x.fillStyle = '#e8ff7a'; x.fillRect(jx + 1 + (i * 2) % 4, jy + 1 + (i * 3) % 6, 1, 1); } }
+  if (gift) { x.fillStyle = 'rgba(255,216,107,' + (.3 + .2 * Math.sin(t / 10)) + ')'; x.fillRect(gift.x - 3, GY + 1, 8, 7); x.fillStyle = '#ffd86b'; x.fillRect(gift.x, GY + 3, 3, 3); x.fillStyle = '#ff8fb1'; x.fillRect(gift.x + 1, GY + 3, 1, 3); }
+}
+$('mo5').onclick = () => {
+  $('dlf').textContent = 'Сегодня коты мечтают о рыбке: ' + T[favN()].n;
+  $('dll').innerHTML = diary.length ? diary.map(s => '<div class="qi"><i>' + s + '</i></div>').join('') : '<p>Пока пусто. Поймай что-нибудь</p>';
+  MEN.hidden = true; $('dl').hidden = false;
+};
+$('dlk').onclick = () => { $('dl').hidden = true; MEN.hidden = false; };
+// ---------- фото ----------
+function photo() { noJar = true; requestAnimationFrame(() => requestAnimationFrame(() => { photoShot(); noJar = false; })); }
+function photoShot() { shotCv = document.createElement('canvas'); shotCv.width = c.width; shotCv.height = c.height; shotCv.getContext('2d').drawImage(c, 0, 0); renderPhoto(); MEN.hidden = true; $('ph').hidden = false; }
+function dataBlob(u) { const p = u.split(','), bin = atob(p[1]), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], {type: 'image/png'}); }
+$('phs').onclick = async () => {
+  try { const f = new File([dataBlob($('phimg').src)], 'night-fishing.png', {type: 'image/png'}); if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f]}); return; } } catch (e) {}
+  toast('Нажми на фото и подержи, чтобы сохранить');
+};
+$('phk').onclick = () => { $('ph').hidden = true; MEN.hidden = false; };
+$('mo4').onclick = photo;
+// ---------- интерфейс: одежда, звук, вид ----------
+['music', 'rain', 'nature', 'sfx'].forEach(k => { $('v_' + k).oninput = e => { vol[k] = e.target.value / 100; applyVol(); saveSet(); }; });
+$('mv').onclick = () => { viewOnly = true; $('c').parentNode.classList.add('view'); MEN.hidden = true; toast('Значок справа вверху вернёт кнопки'); };
+$('vb').onclick = () => { viewOnly = false; $('c').parentNode.classList.remove('view'); };
+
+buildCats(); loadQ(); refresh();
+say('Коснись воды, чтобы забросить');
+requestAnimationFrame(draw);
+</script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</body>
+</html>

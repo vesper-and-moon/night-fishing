@@ -106,6 +106,8 @@ textarea{width:100%;background:#241f55;color:var(--moon);border:3px solid var(--
     <div class="mi"><h2>Украшения</h2><div class="row" id="md"></div></div>
     <button class="mb" id="mo2"><b>Аквариум</b><i>Пойманные рыбки живут здесь</i></button>
     <button class="mb" id="mo3"><b>Задания дня</b><i>За них открываются рыбки, украшения и одежда</i></button>
+    <button class="mb" id="mo8"><b>Подсечка: вкл</b><i>Шкала для редких рыб</i></button>
+    <button class="mb" id="mo7"><b>Достижения</b><i>Наклейки за твои успехи</i></button>
     <button class="mb" id="mo6"><b>Праздник</b><i>Выбрать праздничную ночь</i></button>
     <button class="mb" id="mo5"><b>Дневник рыбака</b><i>Что и когда поймано</i></button>
     <button class="mb" id="mo4"><b>Фото</b><i>Кадр с котами и прудом, как с полароида</i></button>
@@ -124,6 +126,17 @@ textarea{width:100%;background:#241f55;color:var(--moon);border:3px solid var(--
     <button class="sm" id="qk">Назад</button>
   </section>
   <div id="sx" hidden><span id="sxt"></span></div>
+  <section class="ov" id="st" hidden>
+    <h1 id="stt"></h1>
+    <p id="stp"></p>
+    <div class="row"><button class="sm" id="sta"></button><button class="sm" id="stb"></button></div>
+  </section>
+  <section class="ov" id="ach" hidden>
+    <h1>Достижения</h1>
+    <p id="ahc"></p>
+    <div id="ahl"></div>
+    <div class="row"><button class="sm" id="ahk">Назад</button></div>
+  </section>
   <section class="ov" id="dl" hidden>
     <h1>Дневник рыбака</h1>
     <p id="dlf"></p>
@@ -442,11 +455,12 @@ function draw(now) {
   } else if (S === 'wait') {
     px = bx; py = by + Math.sin(t / 22) * .8;
     if (!nib && now > biteAt - 1200) { nib = true; ripple(bx, by); }
-    if (now >= biteAt) { pick = pickFish(); ripple(bx, by); sfxBite(); setS('bite', 'Клюёт! Коснись'); }
+    if (now >= biteAt) { pick = nextFish(); rh = rhOn && T[pick].w <= 4 && !T[pick].item ? {z: .25 + Math.random() * .5, h: T[pick].w <= 2 ? .09 : .13, t0: now} : null; ripple(bx, by); sfxBite(); setS('bite', rh ? 'Редкая! Нажми, когда бегунок в зелёном' : 'Клюёт! Коснись'); }
   } else if (S === 'bite') {
     px = bx; py = by + 2;
     if (t % 25 === 0) ripple(bx, by);
-    if (el > 2400) { S = 'idle'; say('Рыбка уплыла. Ничего страшного'); setTimeout(() => { if (S === 'idle') say('Коснись воды, чтобы забросить'); }, 2200); }
+    if (rh) rhDraw();
+    if (el > (rh ? 4200 : 2400)) { if (rh) { missedFish = pick; rh = null; } S = 'idle'; say('Рыбка уплыла. Ничего страшного'); setTimeout(() => { if (S === 'idle') say('Коснись воды, чтобы забросить'); }, 2200); }
   } else if (S === 'reel') {
     const u = Math.min(1, el / 950), tx = 44, ty = GY - 16;
     px = bx + (tx - bx) * u; py = by + (ty - by) * u - Math.sin(u * Math.PI) * 26;
@@ -473,7 +487,7 @@ function showCard() {
   const g = b.getContext('2d'); g.clearRect(0, 0, f.width, f.height); g.drawImage(f, 0, 0);
   $('nw').textContent = (isNew ? 'Новая находка' : 'Поймано раз: ' + got[pick]) + (T[pick].w <= 2 ? '. Очень редкая!' : T[pick].w <= 4 ? '. Редкая!' : '');
   $('nm').textContent = T[pick].n; $('ft').textContent = T[pick].f;
-  $('card').hidden = false; heart = 0; sfxCatch(); logCatch();
+  $('card').hidden = false; heart = 0; sfxCatch(); logCatch(); if (T[pick].w <= 2 && !T[pick].item) stat('rare'); else checkAch();
   $('aqb').disabled = false; $('aqb').textContent = aq.length >= 12 ? 'Заменить самую старую' : 'В аквариум';
 }
 c.addEventListener('pointerdown', e => {
@@ -487,7 +501,7 @@ c.addEventListener('pointerdown', e => {
     if (bx < 56 && by > 146) by = 146;
     px = TIP[0]; py = TIP[1]; sfxCast(); setS('cast', '');
   } else if (S === 'wait') { S = 'idle'; say('Рано. Подождём ещё'); setTimeout(() => { if (S === 'idle') say('Коснись воды, чтобы забросить'); }, 2000); }
-  else if (S === 'bite') setS('reel', 'Тянем…');
+  else if (S === 'bite') { if (rh) rhTap(); else setS('reel', 'Тянем…'); }
 });
 $('nx').onclick = () => { $('card').hidden = true; S = 'idle'; say('Коснись воды, чтобы забросить'); };
 function openCol() {
@@ -682,6 +696,7 @@ function guestsDraw(now) {
     if (ok.length) {
       const k = ok[Math.random() * ok.length | 0];
       guests.push({k, t0: now, dur: k === 'owl' ? 12000 : k === 'frog' ? 10000 : 7000, pad: Math.random() * 3 | 0, y: 28 + Math.random() * 30});
+      if (!storyK && recent.length && Math.random() < .35) { storyK = k; storyAt = now + 2500; }
       if (k === 'owl') sfxOwl(); if (k === 'frog') sfxFrog(); if (k === 'bird') sfxBird();
     }
     nextGuest = now + 25000 + Math.random() * 30000;
@@ -761,8 +776,8 @@ function buildPoses() {
   POSES.sleepG = mkSprite(SLEEPG.map(dec), pal);
 }
 buildPoses(); window.posesReady = true;
-function startKiss2() { kiss2 = performance.now() + 3200; lastTouch = performance.now(); }
-function startKiss() { kiss = performance.now() + 2800; }
+function startKiss2() { kiss2 = performance.now() + 3200; lastTouch = performance.now(); stat('kiss'); if (aurora > performance.now()) stat('au'); }
+function startKiss() { kiss = performance.now() + 2800; stat('kiss'); }
 function petCats() { const n = performance.now(); petN = n - lastPet < 2500 ? petN + 1 : 1; lastPet = n; if (two && petN >= 8) { petN = 0; startKiss2(); return; } if (two && petN === 4) { startKiss(); return; } snug = n + 2500; heart = 0; if (two) hearts2 = 0; toast(two ? 'Мур-р-р... коты прижались друг к другу' : 'Мур-р-р'); }
 function catsExtra(dz, cy0) {
   const now = performance.now();
@@ -828,6 +843,7 @@ function drawLeaf(cx, y0) {
 function catsDress(dz, cy0) {
   const now = performance.now(), pose = two ? (kiss2 > now ? 'lips' : kiss > now ? 'cheek' : dz ? 'sleep' : '') : '';
   const rain = weather === 'rain' || weather === 'storm', ln = !pose && (snug > now || rain) ? 2 : 0;
+  if (pose === 'sleep' && !stats.slept) stat('slept');
   if (rain) drawLeaf(two ? CX + 2 : CX + 8, cy0 - 12);
   const h = holiday(); if (!h) return;
   if (two) x.drawImage(HATS[h], pose === 'sleep' ? CX - 10 : pose ? CX - 11 : CX - 9 + ln, pose === 'sleep' ? cy0 + 6 : cy0 - 3);
@@ -845,6 +861,72 @@ function renderPhoto() {
 }
 $('phf').onclick = () => { frameN = (frameN + 1) % FRAMES.length; renderPhoto(); toast('Рамка: ' + FRAMES[frameN].n); };
 $('mo6').onclick = () => { holOv = (holOv + 1) % HNAME.length; toast('Праздник: ' + HNAME[holOv]); };
+let rhOn = true, rh = null, missedFish = -1, storyK = '', storyAt = 0, storyOn = false, stats = {}, ach = {};
+try { rhOn = localStorage.getItem('pond_rh') !== '0'; stats = JSON.parse(localStorage.getItem('pond_stats')) || {}; ach = JSON.parse(localStorage.getItem('pond_ach')) || {}; } catch (e) {}
+const rhPos = now => .5 + .5 * Math.sin((now - rh.t0) / (rh.h < .1 ? 260 : 340));
+function nextFish() { if (missedFish >= 0 && Math.random() < .6) { const f = missedFish; missedFish = -1; return f; } return pickFish(); }
+function rhTap() {
+  if (Math.abs(rhPos(performance.now()) - rh.z) <= rh.h) { rh = null; stat('rh'); setS('reel', 'Подсекли!'); }
+  else { missedFish = pick; rh = null; S = 'idle'; say('Сорвалась! Но она ещё приплывёт'); setTimeout(() => { if (S === 'idle') say('Коснись воды, чтобы забросить'); }, 2200); }
+}
+function rhDraw() {
+  const y = WY - 14, m = rhPos(performance.now());
+  x.fillStyle = '#12102b'; x.fillRect(29, y - 1, 62, 6); x.fillStyle = '#3a2f7a'; x.fillRect(30, y, 60, 4);
+  x.fillStyle = '#6fe39a'; x.fillRect(30 + (rh.z - rh.h) * 60 | 0, y, rh.h * 120 | 0, 4);
+  x.fillStyle = '#ffd86b'; x.fillRect(30 + m * 60 - 1 | 0, y - 2, 2, 8);
+}
+const SPEECH = {owl: ['Сова', 'Сова села на ветку и смотрит на твой улов: «Ух... У вас не найдётся рыбки?»'], frog: ['Лягушка', 'Лягушка подпрыгнула поближе: «Ква... А можно мне вашу рыбку? Я только посмотрю».'], bat: ['Летучая мышь', 'Мышка зависла рядом: «Пи... Поделитесь рыбкой?»'], bird: ['Птичка', 'Птичка села на коврик: «Чирик! Вы ещё не едите рыбку? Можно мне?»']};
+function openStory() {
+  const sp = SPEECH[storyK]; storyOn = true;
+  $('stt').textContent = sp[0] + ' просит рыбку'; $('stp').textContent = sp[1];
+  $('sta').textContent = 'Отдать: ' + T[recent[0]].n; $('stb').textContent = 'Оставить котам'; $('st').hidden = false;
+}
+function endStory(give) {
+  const sp = SPEECH[storyK][0], fish = T[recent[0]].n;
+  $('st').hidden = true; storyOn = false; storyK = '';
+  if (give) { if (!gift) gift = {x: 72 + (Math.random() * 38 | 0)}; toast(sp + ' благодарит и оставляет подарок на берегу'); stat('gave'); }
+  else { snug = performance.now() + 4000; heart = 0; hearts2 = 0; toast('Коты довольны и мурлычут'); }
+  diary.unshift('История: ' + sp.toLowerCase() + ' просила рыбку · ' + (give ? 'отдали: ' + fish : 'оставили котам')); diary = diary.slice(0, 30);
+  try { localStorage.setItem('pond_dl', JSON.stringify(diary)); } catch (e) {}
+  stat('story');
+}
+$('sta').onclick = () => endStory(true); $('stb').onclick = () => endStory(false);
+const tot = () => got.reduce((a, b) => a + b, 0), kinds = () => got.filter(n => n > 0).length;
+const ACH = [
+  {id: 'night', n: 'Первая ночь', d: 'Поймай первую рыбку', f: () => tot() >= 1},
+  {id: 'f10', n: 'Десять рыб', d: 'Поймай 10 рыб', f: () => tot() >= 10},
+  {id: 'f50', n: 'Поймал 50 рыб', d: 'Поймай 50 рыб', f: () => tot() >= 50},
+  {id: 'f100', n: 'Сотня', d: 'Поймай 100 рыб', f: () => tot() >= 100},
+  {id: 'k20', n: 'Коллекционер', d: 'Собери 20 разных рыб', f: () => kinds() >= 20},
+  {id: 'rare', n: 'Редкая находка', d: 'Поймай очень редкую рыбу', f: () => stats.rare > 0},
+  {id: 'rh', n: 'Меткая подсечка', d: 'Подсеки редкую рыбу вовремя', f: () => stats.rh > 0},
+  {id: 'rh10', n: 'Мастер подсечки', d: 'Подсеки 10 редких рыб', f: () => stats.rh >= 10},
+  {id: 'hol', n: 'Праздничный улов', d: 'Поймай праздничную рыбку', f: () => T.some((f, i) => f.hol && got[i] > 0)},
+  {id: 'kiss', n: 'Поцелуй', d: 'Увидь, как коты целуются', f: () => stats.kiss > 0},
+  {id: 'au', n: 'Под сиянием', d: 'Увидь поцелуй под северным сиянием', f: () => stats.au > 0},
+  {id: 'story', n: 'Добрая история', d: 'Сделай выбор в истории с гостем', f: () => stats.story > 0},
+  {id: 'gave', n: 'Щедрое сердце', d: 'Отдай гостю рыбку', f: () => stats.gave > 0},
+  {id: 'slept', n: 'Сладкий сон', d: 'Дождись, пока серый уснёт', f: () => stats.slept > 0},
+  {id: 'photo', n: 'Фотограф', d: 'Сделай фото', f: () => stats.photo > 0},
+  {id: 'aq', n: 'Полный аквариум', d: 'Наполни аквариум', f: () => aq.length >= 12},
+  {id: 'jar', n: 'Банка света', d: 'Поймай 10 светлячков', f: () => jar >= 10}
+];
+function checkAch() {
+  const fresh = ACH.filter(a => !ach[a.id] && a.f()); if (!fresh.length) return;
+  fresh.forEach(a => { ach[a.id] = new Date().toLocaleDateString('ru-RU'); });
+  try { localStorage.setItem('pond_ach', JSON.stringify(ach)); } catch (e) {}
+  toast('Достижение: ' + fresh[0].n + (fresh.length > 1 ? ' и ещё ' + (fresh.length - 1) : ''));
+}
+function stat(k) { stats[k] = (stats[k] || 0) + 1; try { localStorage.setItem('pond_stats', JSON.stringify(stats)); } catch (e) {} checkAch(); }
+$('mo7').onclick = () => {
+  $('ahc').textContent = 'Получено: ' + ACH.filter(a => ach[a.id]).length + ' из ' + ACH.length;
+  $('ahl').innerHTML = ACH.map(a => '<div class="qi"><i>' + (ach[a.id] ? '[x] ' + a.n + ' · ' + ach[a.id] : '[ ] ' + a.n + ' — ' + a.d) + '</i></div>').join('');
+  MEN.hidden = true; $('ach').hidden = false;
+};
+const rhLabel = () => { $('mo8').querySelector('b').textContent = 'Подсечка: ' + (rhOn ? 'вкл' : 'выкл'); };
+rhLabel();
+$('mo8').onclick = () => { rhOn = !rhOn; if (!rhOn) rh = null; try { localStorage.setItem('pond_rh', rhOn ? '1' : '0'); } catch (e) {} rhLabel(); toast(rhOn ? 'Подсечка включена' : 'Подсечка выключена: рыбы ловятся одним касанием'); };
+$('ahk').onclick = () => { $('ach').hidden = true; MEN.hidden = false; };
 function favN() { const d = new Date(); return (d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate()) % T.length; }
 function logCatch() {
   const fav = pick === favN();
@@ -860,11 +942,12 @@ function takeGift() {
 function tapExtras(mx, my) {
   if (gift && Math.abs(mx - gift.x - 1) < 9 && my > GY - 4 && my < GY + 14) { takeGift(); return true; }
   const k = flies.findIndex(f => !(f.hide > performance.now()) && (weather === 'clear' || weather === 'fog') && ((t / 25 + f.p) | 0) % 4 && Math.hypot(f.x + 1 - mx, f.y + 1 - my) < 8);
-  if (k >= 0) { flies[k].hide = performance.now() + 8000; jar++; try { localStorage.setItem('pond_jar', jar); } catch (e) {} toast('Светлячок в банке: ' + jar); return true; }
+  if (k >= 0) { flies[k].hide = performance.now() + 8000; jar++; checkAch(); try { localStorage.setItem('pond_jar', jar); } catch (e) {} toast('Светлячок в банке: ' + jar); return true; }
   if (mx > (two ? CX - 17 : CX) && mx < CX + 22 && my > CY - 2 && my < GY + 5) { petCats(); return true; }
   return false;
 }
 function extrasDraw(now) {
+  if (storyK && !storyOn && now > storyAt) { if (!guests.some(g => g.k === storyK)) storyK = ''; else if (S === 'idle' && $('card').hidden && [...document.querySelectorAll('.ov')].every(e => e.hidden)) openStory(); }
   holidayDraw(now);
   if (two && kissAt.length && now > kissAt[0]) { kissAt.shift(); if (aurora > now) startKiss2(); }
   if (weather === 'clear' || weather === 'fog' || weather === 'snow') for (let i = 0; i < Math.min(qd, CON.length); i++) {
@@ -889,7 +972,7 @@ $('mo5').onclick = () => {
 $('dlk').onclick = () => { $('dl').hidden = true; MEN.hidden = false; };
 // ---------- фото ----------
 function photo() { noJar = true; requestAnimationFrame(() => requestAnimationFrame(() => { photoShot(); noJar = false; })); }
-function photoShot() { shotCv = document.createElement('canvas'); shotCv.width = c.width; shotCv.height = c.height; shotCv.getContext('2d').drawImage(c, 0, 0); renderPhoto(); MEN.hidden = true; $('ph').hidden = false; }
+function photoShot() { stat('photo'); shotCv = document.createElement('canvas'); shotCv.width = c.width; shotCv.height = c.height; shotCv.getContext('2d').drawImage(c, 0, 0); renderPhoto(); MEN.hidden = true; $('ph').hidden = false; }
 function dataBlob(u) { const p = u.split(','), bin = atob(p[1]), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], {type: 'image/png'}); }
 $('phs').onclick = async () => {
   try { const f = new File([dataBlob($('phimg').src)], 'night-fishing.png', {type: 'image/png'}); if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f]}); return; } } catch (e) {}
